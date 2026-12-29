@@ -1,8 +1,0 @@
-blank_issues_enabled: false
-contact_links:
-  - name: AO3 账号 / 网站问题
-    url: https://archiveofourown.org
-    about: 本项目是非官方客户端，账号与站内内容问题请找 AO3。
-  - name: 安全问题
-    url: https://github.com/wtfisyourproblem/yes-continue/security/advisories/new
-    about: 请勿公开提交安全漏洞，使用私密报告入口（见 SECURITY.md）。
