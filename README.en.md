@@ -1,112 +1,128 @@
-# AO3 Reader
+<div align="center">
 
-[中文](README.md) | [English](README.en.md)
+<img src="docs/images/banner.png" alt="Yes, Continue — Unofficial AO3 Reader for Android" width="100%" />
 
-An **unofficial** AO3 reader for Android. The launcher shows **Yes, Continue**. Import EPUB, MOBI, HTML and PDF files or cache works from Archive of Our Own. The reader supports inline translation, separate author notes and layout in sections for long chapters.
+<br />
 
-[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
-![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-3ddc84.svg)
-![minSdk](https://img.shields.io/badge/minSdk-26-informational.svg)
+# Yes, Continue · AO3 Reader
+
+**An unofficial AO3 reader for Android**
+
+Search, save, read, and sync Archive of Our Own works (Marked for Later, Subscriptions, comments, downloads, and Kudos) alongside local multi-format book imports—with inline bilingual translation, an offline English–Chinese dictionary, highlights & notes, reading statistics, and e-ink support.
+
+<p>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-7A1628.svg?style=flat-square" alt="License: GPL-3.0" /></a>
+  <img src="https://img.shields.io/badge/platform-Android%208.0%2B-3D7A52.svg?style=flat-square" alt="Platform: Android 8.0+" />
+  <img src="https://img.shields.io/badge/minSdk-26-5C534E.svg?style=flat-square" alt="minSdk 26" />
+  <a href="docs/FEATURES.md"><img src="https://img.shields.io/badge/docs-Features-8C6239.svg?style=flat-square" alt="Features" /></a>
+</p>
+
+<p>
+  <a href="README.md">简体中文</a> &nbsp;|&nbsp; <strong>English</strong>
+</p>
+
+</div>
+
+---
+
+> **Note**: This is an independent, **unofficial** AO3 reader for Android (displayed as **Yes, Continue** on your launcher). It is not affiliated with OTW or Archive of Our Own.
+
+## Why Yes, Continue
+
+- **Local import + AO3 online library**: Import local `EPUB`, `MOBI`, `HTML`, and `PDF` files or fetch and save AO3 works directly to your library, with automatic AO3 metadata and tag recognition for effortless organisation.
+- **Multi-language inline translation**: Supports both stacked bilingual and translation-only modes across multiple providers (Microsoft, Tencent, Google free endpoints, and custom LLMs), plus summary and tag translation.
+- **Integrated AO3 online actions**: Sync subscriptions and Marked for Later, give Kudos, read and post comments, and download works for offline reading.
+- **Personalised recommendations (optional)**: Recommends works tailored to your custom preference groups and local reading history, with a toggle to turn recommendations off at any time.
+- **E-ink optimisation & mirror support**: Adapts to e-ink devices (both automatic detection and manual e-ink UI mode) and supports AO3 mirror sites.
+- **Rich reading experience**: Highlight passages, write thoughts, look up words with the bundled offline English–Chinese dictionary, and personalise fonts (Source Han Serif, Source Han Sans, Charis SIL, Yrsa), backgrounds, typography, and page-turning behaviour.
+- **Local reading statistics**: Tracks your reading activity on-device with weekly, monthly, yearly, and all-time views, calendar heatmaps, reading streaks, top works, and fandom/relationship/author/tag/language breakdowns.
+
+## Interface Preview
+
+<div align="center">
+  <img src="docs/images/screenshots.png" alt="AO3 online search, Marked for Later bilingual tags, reader typography and comments" width="100%" />
+  <br /><br />
+  <img src="docs/images/screenshots_more.png" alt="Text selection, notes export, recommendation settings and offline download" width="100%" />
+</div>
+
+<details>
+<summary><strong>View more screens: Following list, Library Folders, Multi-Filters & Download Queue</strong></summary>
+<br />
+<div align="center">
+  <img src="docs/images/screenshots_extra.png" alt="Following list, library folders, include/exclude filters and download queue" width="100%" />
+</div>
+</details>
 
 ## Features
 
-### Import and library
+### 1. Online Search & Unified Library
+- **AO3 search & direct import**: Search by keyword or advanced filters (title, author, update date, completion, crossover, single-chapter, word count, language, Rating, Warnings, Categories, Fandom, Relationship, Characters, Additional Tags, and sort order) with AO3 tag autocomplete. Add individual or batch search results straight to your library to read online; tap any author to search their works.
+- **Multi-format local import**: Batch-import local `EPUB`, `MOBI` (MOBI7 / PalmDOC), `HTML / HTM`, and `PDF` files. Automatically extracts title, author, language, and summary metadata, and recognises AO3 export ratings, fandoms, relationships, characters, and additional tags.
+- **Folders & include/exclude filtering**: Search your library, create/pin/drag-reorder folders, swipe to organise, expand cards for summaries and tags, and multi-select works for grouping or downloading. Filter with combined include and exclude rules across tags, word count, language, reading progress, completion, and cache state.
 
-- Import EPUB, MOBI7 / PalmDOC, HTML (including HTM) and PDF with the system file picker. When available, the app reads title, author, language and summary metadata, and recognises ratings, fandoms, relationships and tags in AO3 exports. Export front matter is kept out of the reading chapters.
-- Search the library, create, pin and reorder groups, and select multiple works for grouping, caching or removal. Expand a work card to read its summary and tags.
-- Combine filters for rating, category, fandom, relationship, character, tag, language, reading progress, completion and cache state. Removing a work clears its reading position, offline text, translations, highlights and notes. The original file and historical reading statistics are kept.
+### 2. AO3 Sync & Community Interactions
+- **Account sync**: Sign in from Settings to sync Subscriptions (Following) and Marked for Later, with new-chapter indicators for updated works. (Reader bookmarks stay local; AO3 Bookmarks are not synced.)
+- **Kudos & comments**: Leave Kudos, toggle Marked for Later, and subscribe/unsubscribe from the work detail page. Inside the reader, browse current-chapter or all-work comments, post chapter comments, and reply (read-only when signed out), with per-comment translation cached locally.
+- **Offline download queue**: Read online works chapter by chapter or queue single/batch full-work downloads (with an option to download translations together). Track queued, active, failed, and adult-confirmation tasks from the Downloads page.
+- **Mirror sites & manual verification**: Connects to the official AO3 site by default and supports custom `https://` mirrors in Settings. Provides direct in-app flows for sign-in, adult-content confirmation, and Cloudflare challenges without bypassing verification.
 
-### Reading
+### 3. Multi-Language Inline Translation
+- **Stacked bilingual or translation-only**: Toggle translation right from the reader toolbar. Translates the section currently in view first while prefetching ahead, caching results locally. Supports stacked bilingual or translation-only views with custom languages, translation colours, and section length.
+- **Multiple translation providers**: Includes **Microsoft**, **Tencent** (mutual fallback), **Google free** endpoints, and custom **LLM** endpoints (configurable service URL, model, and API key, recognising work fandoms and tags to produce better translations).
+  > Clear your old API key before switching LLM presets or editing the service URL. Free endpoint availability depends on upstream providers.
+- **Card & detail translation**: One-tap translation for work titles, summaries, and tags across online lists, library cards, and detail pages.
 
-- Choose page turning or continuous scrolling. Use the chapter list to navigate; reading position is saved. Page mode supports taps, swipes, volume and direction keys, page effects and timed automatic turning.
-- Adjust text size, line spacing, margins, brightness, stroke weight, first-line indent, background, text colour and whether book styles are preserved. Choose Chinese and English body fonts separately, with the system default always available. All four bundled fonts are available offline from the first launch.
-- Chapters display images and separate author notes. Local HTML supports both embedded and linked images. Opening a chapter can fetch uncached images from the web. Offline, a placeholder may appear instead.
+### 4. Reading, Offline Dictionary & Notes
+- **Refined layout & controls**: Choose **page turning** (side taps, swipes, volume & direction keys, page effects, timed auto-turn) or **continuous scrolling** with automatic position saving. Fine-tune font size, line spacing, margins, brightness, stroke weight, first-line indent, 6 paper backgrounds, text colours, and book styles.
+- **Four bundled offline fonts**: Independently pair Chinese (**Source Han Serif**, **Source Han Sans**) and English (**Charis SIL**, **Yrsa**) fonts alongside the system default—ready offline from the first launch. Chapter images render in place, with pre- and post-chapter author notes cleanly separated from body text.
+- **Built-in offline English–Chinese dictionary**: Long-press any English word to look up Chinese definitions and expandable examples completely offline (missing words never hit the network). Phrases and sentences use your configured translation provider.
+- **Highlights & thoughts**: Select original or translated passages to highlight or attach thoughts, or add chapter-level thoughts directly from the notes panel. Browse by work and chapter, filter by All / Highlights / Thoughts, jump back to the exact passage, swipe to delete, or batch export.
 
-### Notes and translation
+### 5. Personalised Recommendations & Reading Statistics
+- **Controllable recommendations**: Configure work limits (completion, crossover, language, word count, ratings, warnings, categories) and up to 20 personal preference groups with per-group include/exclude rules, or enable recommendations based on local reading, Kudos, and search history. Turn recommendations off anytime in Settings.
+- **Local reading statistics**: Open from the Home screen summary strip to inspect weekly, monthly, yearly, and all-time reading duration with historical period comparisons, bar charts, monthly calendar heatmaps, reading days, current/longest streaks, top works, and fandom, relationship, author, tag, and language preferences—computed entirely on-device.
 
-- **Offline dictionary** — Select an English word to see Chinese translations or the original English definitions when available. Missing words stay offline. Phrases and longer selections use the configured translation provider.
-- Highlight passages and write thoughts while reading. Browse notes by work and chapter, jump to their location, delete or export them, and add chapter-level thoughts.
-- Translation starts with the section in view and can prefetch more text. Choose stacked text or translation only. Results appear in batches and are cached locally. Choose source and target languages, translation display and colour; summaries and tags can also be translated.
-- Settings currently offers Microsoft, Tencent and Google free translation endpoints, plus an OpenAI-compatible model endpoint. The model option requires your own service URL, model and API key. Clear your old API key before changing presets or editing the service URL. Automatic connection tests use the current key. Free endpoint availability depends on the providers.
+### 6. E-Ink Adaptation & Privacy
+- **E-ink screen optimisation**: Automatically detects common e-ink devices for high-contrast, low-animation reading, and offers a manual **Settings → E-ink interface** toggle (`Auto` / `Always on` / `Off`) to add animation-free previous/next screen buttons to long non-reader pages.
+- **Local-first privacy**: Reading positions, notes, and statistics remain on-device with Android cloud backup disabled. AO3 session cookies and LLM API keys are encrypted via Android Keystore AES-GCM, and plaintext passwords are never stored.
 
-### AO3 online
+See [docs/FEATURES.md](docs/FEATURES.md) for detailed behaviour and limits.
 
-- Browse recommendations, Marked for Later and followed works. Search by title, author, date, completion, length, language, fandom, rating, relationship, character and tags, with AO3 tag suggestions. Work details show metadata, chapters and cache state; tapping an author starts an author search.
-- Sign in to sync work subscriptions and Marked for Later, give Kudos, change Marked for Later status, and subscribe or unsubscribe. Reader bookmarks are local. The app does not sync or edit AO3 Bookmarks.
-- Add works to the library, cache chapters or queue batch downloads. The task page shows queued, active, failed and adult-confirmation states. Cached works support offline reading; followed works show new-chapter indicators.
-- Read current-chapter or all-work comments, post chapter comments and reply. Signed-out users can read comments; each opening fetches the list from the site. Translations of comments you choose to translate are cached locally.
-- AO3 login, adult-content confirmation and Cloudflare challenges require manual action when prompted.
+---
 
-### Statistics, devices and privacy
+## Install & Quick Start
 
-- View reading time by week, month, year or all time, compare past periods, and inspect reading days, streaks, calendar heatmaps, top works and fandom, relationship, author, additional tag and language preferences. Statistics use local reading data.
-- Recognised e-ink devices use high-contrast reading with fewer animations. The optional e-ink UI adds fixed previous/next screen buttons to long pages outside the reader; see device support below.
-- The app encrypts saved session cookies and API keys with Android Keystore AES-GCM. Reading positions, notes and statistics are stored locally. Android cloud backup is disabled. Some devices may still transfer data during device migration.
-- If you select a mirror, it receives browsing and sign-in requests. Remote image hosts may receive the work’s source URL in the Referer header. Online translation sends text to the provider. Microsoft and Tencent can each act as a fallback for the other. Model requests can include work and chapter titles, tags and excerpts from adjacent paragraphs.
+### Download
+Download the latest APK from the repository's [Releases](https://github.com/wtfisyourproblem/yes-continue/releases) page (**Android 8.0 / API 26+**).
 
-See [docs/FEATURES.md](docs/FEATURES.md) for finer behaviour and limits.
+### Quick Start
+1. **Configure site & account (optional)**: Open **Settings** to sign in to AO3 for syncing Subscriptions, Marked for Later, Kudos, and comments, or add a custom mirror under **AO3 Site**.
+2. **Browse AO3 or import local books**: Explore recommendations, search, Following, or Marked for Later in **Online**, then add works to your library to read chapter by chapter or download full works offline (optionally with translations). For local files, tap `+` in **Library** to batch-import EPUB / MOBI / HTML / PDF.
+3. **Tailor your reader**: Tap the middle of any reading page to open the toolbar and adjust page turning vs. scrolling, font size, line spacing, stroke weight, background colour, and bundled Chinese/English fonts in **Reader Settings**.
+4. **Translate, look up words & take notes**: Pick your translation provider (Microsoft, Tencent, Google free, or LLM) and target language in **Settings → Translation**, then enable translation from the reader toolbar. Long-press words for the offline dictionary, select sentences to highlight or write thoughts, and open **Comments** on online works to read, translate, or reply.
+5. **Recommendations, e-ink & statistics**: Manage recommendation preferences or e-ink page buttons in **Settings**; return to recent reads anytime from **Home** and tap the top summary bar to view your reading statistics.
 
-## Install
+---
 
-Download the latest APK from the repository's Releases page (Android 8.0 / API 26+).
-
-## How to use
-
-1. Open **Library** and select one or more books using the import action. Open the work to read; your position is saved.
-2. Tap the middle of a reading page to show the toolbar. Tap either side or swipe to turn pages; use reader settings to adjust layout and body fonts.
-3. Enable inline translation from the reader toolbar. Choose the provider and languages in **Settings**; select text to make notes.
-4. Open **Online** to browse recommendations or search AO3. Sign in from **Settings** for account features. Adding a work to the library lets you read it chapter by chapter. Download the full work for offline reading and check the download tasks page for progress. Complete AO3 verification manually when prompted.
-5. Open reading statistics from the summary on the home screen.
-
-## Devices and files
+## Devices & Formats
 
 | Item | Support |
 | --- | --- |
-| Android | Android 8.0 (API 26) or later, on phones and tablets. Layout and online behaviour depend on screen size and the system WebView. |
-| E-ink recognition | Vendor/model heuristic for Hanvon, Onyx / BOOX, Boyue / Likebook, Dasung, Kobo, Tolino, PocketBook, Meebook, Moaan, Supernote and reMarkable. This is a detection list, not a list of individually tested devices; no vendor-specific refresh API is used. |
-| Manual e-ink UI | Settings → E-ink interface: auto / always on / off. The page buttons can be enabled even on an unrecognised device. |
-| Local files | EPUB, MOBI7 / PalmDOC, HTML / HTM and PDF. Each file can be up to 128 MiB. PDFs must allow content extraction and have at most 5,000 pages. The app does not perform OCR. TXT, AZW and AZW3 are unsupported; some HUFF/CDIC and KF8 files need conversion to EPUB. |
+| **Android** | Android 8.0 (API 26) or later on phones and tablets. Layout and online behaviour depend on screen size and system WebView. |
+| **E-ink recognition** | Vendor/model heuristic for Hanvon, Onyx / BOOX, Boyue / Likebook, Dasung, Kobo, Tolino, PocketBook, Meebook, Moaan, Supernote, and reMarkable (detection list, not an individually tested list; no vendor-specific refresh API is used). |
+| **Manual e-ink UI** | Settings → E-ink interface: `Auto` / `Always on` / `Off`. Page buttons can be enabled on any device. |
+| **Local files** | `EPUB`, `MOBI7 / PalmDOC`, `HTML / HTM`, and `PDF` up to `128 MiB` per file. PDFs must permit text extraction and have at most `5,000` pages (no OCR). `TXT`, `AZW`, and `AZW3` are unsupported; convert `HUFF/CDIC` and `KF8` files to `EPUB` first. |
 
-## Build from source
-
-JDK 21 and Android SDK 36 are required.
-
-> Keep the project in an **ASCII-only path**. Non-ASCII paths break Gradle's worker argument
-> files, and Gradle tasks can fail during initialisation.
-
-**The build scripts direct Gradle and Android user directories, temporary files and outputs to the workspace** (`.build-cache/`, `.build-tmp/`, `.build/`). The entry scripts compute their paths at run time. Spaces in the path are supported, and an ASCII-only path is recommended. Use the repository entry points:
-
-```bash
-cp local.properties.example local.properties   # set sdk.dir
-bash scripts/build.sh :app:assembleDebug
-# output: .build/app/outputs/apk/debug/app-debug.apk
-```
-
-On Windows use `.\scripts\build.ps1 :app:assembleDebug`. The scripts point `GRADLE_USER_HOME`, `ANDROID_USER_HOME`, `TMPDIR` / `TMP` / `TEMP` at the workspace and pass `java.io.tmpdir` through `JAVA_TOOL_OPTIONS` (keeping any value you already set). They also turn on the strict workspace check; **a plain IDE sync only warns**, because Gradle's user home legitimately lives outside the project there.
-
-Run `bash scripts/build.sh :app:assembleRelease` to build a release APK. Without a local signing configuration, the output is `.build/app/outputs/apk/release/app-release-unsigned.apk`.
-
-## Architecture
-
-| Module | Responsibility |
-| --- | --- |
-| `app` | Compose UI, navigation, ViewModels; the reader uses `ReaderPageView` and `ScrollReaderView` |
-| `core:model` | Domain models, search enums, online models, settings (no Android dependency) |
-| `core:parsing` | EPUB / MOBI / HTML / PDF parsing, chapter statistics |
-| `core:data` | Room database, repositories, AO3 web client, session encryption |
-| `core:translation` | Translation providers and fallback |
-
-The app depends on all four core modules. The data module depends on the other three.
-
-## Known limitations
+## Known Limitations
 
 - Recommendation settings allow up to 20 personal preference groups and optional use of reading history. These settings stay on the device.
 - AO3 markup or Cloudflare challenges can break online features; the app never bypasses verification.
 - MOBI support focuses on MOBI7 / PalmDOC; convert HUFF/CDIC and KF8/AZW3-only files to EPUB first.
-- Re-importing a file with the same name skips it if the positive word count matches and the chapter counts match or either is unknown. This can miss edits. Other same-name imports prompt for confirmation. **Replacing a work keeps its ID and notes and resets the reading position to the beginning.**
 - E-ink detection is a vendor/model heuristic; the reader still follows it, while the UI outside the reader can be forced via Settings → E-ink interface (auto / always on / off).
 
-## Reference projects
+---
+
+## Reference Projects & Third-Party Notices
 
 This project is unofficial and not affiliated with OTW / Archive of Our Own.
 
@@ -118,13 +134,12 @@ This project is unofficial and not affiliated with OTW / Archive of Our Own.
 | [KOReader Dicts](https://github.com/DanielGregorini/koreader-dicts/releases/tag/v1.5.0) | CC BY-SA 4.0 and WordNet terms | Offline English–Chinese dictionary v1.5.0 | Data only |
 | [OpenCC](https://github.com/BYVoid/OpenCC) | Apache-2.0 | Traditional-to-simplified character conversion tables | Data only |
 
-Porting scope and licence obligations live in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Porting scope and licence obligations live in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-Module names, package names and class names in this repository are our own; they do not copy
-the naming systems of the projects above.
+Module names, package names and class names in this repository are our own; they do not copy the naming systems of the projects above.
 
 ## License
 
-[GPL-3.0](LICENSE). If you distribute an APK containing the ported code, you must comply with
-GPL-3.0 and provide the corresponding source.
+[GPL-3.0](LICENSE). If you distribute an APK containing the ported code, you must comply with GPL-3.0 and provide the corresponding source.
+
+AO3 stands for Archive of Our Own. This project is not affiliated with OTW / AO3; please respect AO3's Terms of Service and the rights of work authors.
