@@ -1,0 +1,8 @@
+Public Suffix List
+Source: https://publicsuffix.org/list/
+License: Mozilla Public License 2.0
+https://mozilla.org/MPL/2.0/
+
+The list is bundled by OkHttp 4.12.0. The corresponding OkHttp source
+archive is available at:
+https://repo.maven.apache.org/maven2/com/squareup/okhttp3/okhttp/4.12.0/okhttp-4.12.0-sources.jar

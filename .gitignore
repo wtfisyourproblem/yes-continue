@@ -1,0 +1,77 @@
+.gradle/
+.kotlin/
+build/
+**/build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+captures/
+.externalNativeBuild/
+.cxx/
+*.log
+*.err
+
+# 本地预览
+docs/ui-atlas.html
+docs/*.png
+
+# 本地归档 / 生成物（不参与编译，也不需要跟着仓库走）
+.build-ci/
+preview/
+backup/
+.screenshots/
+hs_err_pid*.log
+replay_pid*.log
+
+# 真机调试的临时脚本与截图（本机排查用，含大量 png）
+.verify/
+.tmp/
+build-verify/
+
+# 正式签名：keystore 与密码绝不进版本库（丢失即无法覆盖升级）
+keystore.properties
+*.jks
+*.keystore
+
+# 构建产物与报告
+*.apk
+*.aab
+*.hprof
+lint-results*
+.navigation/
+
+# 本地脚本（含本机路径，不适合开源仓库）
+run-tests.bat
+
+# 工作区构建缓存
+.build/
+.build-cache/
+.build-tmp/
+
+# 本地编辑器与工作区配置
+/.agents/
+/.codex/
+/skills-lock.json
+.workbuddy/
+.trae/
+
+*.miora
+.ao3probe.*/
+.trae-html-share-packages/
+AO3Reader-source*.zip
+
+# Local credentials and environment files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+service-account*.json
+
+# 本地签名和发布目录
+/release-signing/
+/releases/

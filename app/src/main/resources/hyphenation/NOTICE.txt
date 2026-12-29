@@ -1,0 +1,809 @@
+Liang hyphenation patterns compiled for AO3 Reader. Original data from hyph-utf8.
+
+Turkish and Russian patterns and exceptions are compiled without edits. LPPL 1.2 or later.
+
+Original package: https://ctan.org/pkg/ruhyphen
+
+https://raw.githubusercontent.com/hyphenation/tex-hyphen/master/hyph-utf8/tex/generic/hyph-utf8/patterns/tex/hyph-en-us.tex
+
+f4ffcd96c5cbc886bdad23f95dcae8edc3cd3620eae62f7946eceda97c4e68f8
+
+% title: Hyphenation patterns for American English
+% copyright: Copyright (C) 1990, 2004, 2005 Gerard D.C. Kuiken
+% notice: This file is part of the hyph-utf8 package.
+%     See http://www.hyphenation.org/tex for more information.
+% language:
+%     name: English, American spelling
+%     tag: en-us
+% version: 2005-05-30
+% authors:
+%   -
+%     name: Gerard D.C. Kuiken
+% licence:
+%     text: >
+%         Copying and distribution of this file, with or without modification,
+%         are permitted in any medium without royalty provided the copyright
+%         notice and this notice are preserved.
+% hyphenmins:
+%     typesetting:
+%         left: 2
+%         right: 3
+% changes:
+%     March 1, 1990 Initial release
+%     May 30, 2005 Added copyright notice, no patterns change.
+% texlive:
+%     encoding: ascii
+%     babelname: usenglishmax
+%     legacy_patterns: ushyphmax.tex
+%     message: Hyphenation patterns for American English
+%     package: english
+% known_bugs:
+%     de-mo-c-rat: 'instead of dem-o-crat (see GitHub issue #15)'
+% ==========================================
+%
+% ushyphmax.tex -- patterns for more hyphenation pattern memory (12000+).
+% Also known as ushyphen.max.
+%
+% Needs extended pattern memory.
+% Hyphenation trie becomes 7283 with 377 ops.
+%
+% These patterns are based on the Hyphenation Exception Log
+% published in TUGboat, Volume 10 (1989), No. 3, pp. 337-341,
+% and a large number of incorrectly hyphenated words not yet published.
+% If added to Liang's before the closing bracket } of \patterns,
+% the patterns run errorfree as far as known at this moment.
+%
+% These patterns find all admissible hyphens of the words in
+% the Exception Log.  ushyph2.tex is a smaller set.
+%
+% Please send bugs or suggestions to tex-live (at) tug.org.
+%
+% 2005-05-30 (karl): in the past, ushyphmax.tex was a file containing
+% only the additional patterns, without the \patterns command, etc.
+% This turned out not to be very useful, since in practice the TeX
+% distributions need one self-contained file for a language.  Therefore,
+% ushyphmax.tex now contains both the additional patterns from
+% Dr. Kuiken, and the original patterns and hyphenations from Knuth's
+% hyphen.tex.
+%
+% The Plain TeX hyphenation tables.
+
+https://raw.githubusercontent.com/hyphenation/tex-hyphen/master/hyph-utf8/tex/generic/hyph-utf8/patterns/tex/hyph-de-1996.tex
+
+374ad1ce3263f8a2791ec070ef9b516c532dae64456f3fb656e617e8ae53a9d3
+
+% title: German Hyphenation Patterns (Reformed Orthography, 2006)
+%
+% notice: TeX-Trennmuster für die reformierte (2006) deutsche Rechtschreibung
+%
+% version: 2024-02-28
+%
+% authors:
+%   -
+%     name:    Deutschsprachige Trennmustermannschaft
+%     contact: trennmuster@dante.de
+%
+% copyright: Copyright (c) 2013-2024
+%            Stephan Hennig, Werner Lemberg, Günter Milde,
+%            Sander van Geloven, Georg Pfeiffer, Gisbert W. Selke,
+%            Tobias Wendorf, Keno Wehr
+%
+% licence:
+%     name: MIT
+%     url:  https://opensource.org/licenses/mit-license.php
+%     text: >
+%           Permission is hereby granted, free of charge, to any person
+%           obtaining a copy of this software and associated documentation
+%           files (the “Software”), to deal in the Software without
+%           restriction, including without limitation the rights to use,
+%           copy, modify, merge, publish, distribute, sublicense, and/or
+%           sell copies of the Software, and to permit persons to whom the
+%           Software is furnished to do so, subject to the following
+%           conditions:
+%
+%           The above copyright notice and this permission notice shall be
+%           included in all copies or substantial portions of the Software.
+%
+%           THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND,
+%           EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+%           OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+%           NONINFRINGEMENT.  IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+%           HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+%           WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+%           FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+%           OTHER DEALINGS IN THE SOFTWARE.
+%
+% source: https://repo.or.cz/w/wortliste.git?a=commit;h=304aaa2188a75e57afe36bad0443d90a9c715b8e
+%
+% language:
+%     name: German, reformed spelling
+%     tag:  de-1996
+%
+% hyphenmins:
+%     generation:
+%         left:  2
+%         right: 2
+%     typesetting:
+%         left:  2
+%         right: 2
+%
+% texlive:
+%     encoding: ec
+%     babelname: ngerman
+%     use_old_patterns_comment: Kept for the sake of backward compatibility, but newer and better patterns by WL are available.
+%     legacy_patterns: dehyphn.tex
+%     message: German hyphenation patterns (reformed orthography)
+%     package: german
+%
+% ===========================================================================
+
+\message{German Hyphenation Patterns (Reformed Orthography, 2006) `dehyphn-x' 2024-02-28 (WL)}
+
+%
+% The used patgen parameters are
+%
+%   1 1 | 1 3 | 2 3 1
+%   2 2 | 2 4 | 1 5 1
+%   3 3 | 3 5 | 1 6 1
+%   4 4 | 4 6 | 1 7 1
+%   5 5 | 5 12 | 1 8 1
+%   6 6 | 6 12 | 1 9 1
+%   7 7 | 7 12 | 1 9 1
+%   8 8 | 8 12 | 1 9 1
+
+https://raw.githubusercontent.com/hyphenation/tex-hyphen/master/hyph-utf8/tex/generic/hyph-utf8/patterns/tex/hyph-fr.tex
+
+526cad6fe8f52fcd3caa3fcaf667cb1740cfc14bca198680e00dc343a84594de
+
+% title: Hyphenation patterns for French
+% copyright: Copyright (C) 1994-2002 Daniel Flipo, Bernard Gaulle, 2016 Arthur Reutenauer
+% notice: This file is part of the hyph-utf8 package.
+%     See http://www.hyphenation.org/tex for more information.
+% language:
+%     name: French
+%     tag: fr
+% version: V2.13 2016/05/12
+% authors:
+%     -
+%         name: Daniel Flipo
+%     -
+%         name: Bernard Gaulle
+%         note: deceased
+%     -
+%         name: Arthur Reutenauer
+%         contact: arthur (at) reutenauer.eu
+%     -
+%         email: cesure-l (at) gutenberg (dot} eu (dot) org
+% licence:
+%     name: MIT
+%     url: https://opensource.org/licenses/MIT
+%     text: >
+%         Permission is hereby granted, free of charge, to any person obtaining
+%         a copy of this software and associated documentation files (the
+%         "Software"), to deal in the Software without restriction, including
+%         without limitation the rights to use, copy, modify, merge, publish,
+%         distribute, sublicense, and/or sell copies of the Software, and to
+%         permit persons to whom the Software is furnished to do so, subject to
+%         the following conditions:
+%
+%         The above copyright notice and this permission notice shall be
+%         included in all copies or substantial portions of the Software.
+%
+%         THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+%         EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+%         MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+%         NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS
+%         BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
+%         ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+%         CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+%         SOFTWARE.
+% hyphenmins:
+%     typesetting:
+%         left: 2
+%         right: 2
+% texlive:
+%     synonyms:
+%         - patois
+%         - francais
+%     encoding: ec
+%     babelname: french
+%     legacy_patterns: frhyph.tex
+%     message: French hyphenation patterns
+%     description: Hyphenation patterns for French in T1/EC and UTF-8 encodings.
+% ==========================================
+%%%%%%%% The most famous good guys who worked hard to obtain something usable.
+% Jacques Desarmenien, Universite de Strasbourg :
+%          -  << how to run TeX in a French environment: hyphenation, fonts,
+%             typography. >> in Tugboat, 5 (1984) 91-102. and TeX85 conference
+%          -  << La division par ordinateur des mots francais :
+%             application a TeX >> in TSI vol. 5 No 4, 1986 (C) AFCET-
+%                                                             Gauthier-Villars
+% Norman Buckle, UQAH (nb; many additions)
+% Michael Ferguson, INRS-Telecommunications (mjf) June 1988
+% Justin Bur, Universite de Montreal (jbb; checked against original list)
+%                    all patterns including apostrophe missing from nb list
+% after that, GUTenberg  and specially Daniel Flipo and Bernard Gaulle
+% did their best effort to improve the list of patterns.
+%
+%
+
+https://raw.githubusercontent.com/hyphenation/tex-hyphen/master/hyph-utf8/tex/generic/hyph-utf8/patterns/tex/hyph-ru.tex
+
+ce988fcc66e5e29d7474df5ab5b489d3f52a50ebccf570997f992d84221b922a
+
+% title: Hyphenation patterns for Russian
+% copyright: Copyright (C) 1999-2003 Alexander I. Lebedev
+% notice:
+%     This file is part of the hyph-utf8 package.
+%     See http://www.hyphenation.org/tex for more information.
+% language:
+%     name: Russian
+%     tag: ru
+% version: 2003/03/10
+% authors:
+%     -
+%         name: Alexander I. Lebedev
+%         contact: swan (at) scon155.phys.msu.su
+% licence:
+%     name: LPPL
+%     version: 1.2
+%     or_later: true
+%     url: https://latex-project.org/lppl/
+% hyphenmins:
+%     typesetting:
+%         left: 2
+%         right: 2
+% texlive:
+%     encoding: t2a
+%     babelname: russian
+%     use_old_patterns_comment: The old system allows choosing patterns and encodings manually. That mechanism needs to be implemented first in this package, so we still fall back on old system.
+%     legacy_patterns: ruhyphen.tex
+%     message: Russian hyphenation patterns
+%     description: |-
+%         Hyphenation patterns for Russian in T2A and UTF-8 encodings.
+%         For 8-bit engines, the 'ruhyphen' package provides a number of
+%         different pattern sets, as well as different (8-bit) encodings, that
+%         can be chosen at format-generation time.  The UTF-8 version only
+%         provides the default pattern set.  A mechanism similar to the one used
+%         for 8-bit patterns may be implemented in the future.
+% ==========================================
+% Patterns were generated with patgen from a 990,000-word list and then
+% manually corrected.
+%
+% The program consists of the files ruhyphal.tex, cyryoal.tex and two
+% document files README.ruhyphal and hyphen.rules.  The file cyryoal.tex
+% can be regenerated using mkcyryo script (a part of ruhyphen package)
+% and the latest release of rus-ispell dictionaries
+% <ftp://scon155.phys.msu.su/pub/russian/ispell/>.
+
+https://raw.githubusercontent.com/hyphenation/tex-hyphen/master/hyph-utf8/tex/generic/hyph-utf8/patterns/tex/hyph-es.tex
+
+6a2e5f39a991a23d1cd8a23dbd0f6fe96a9f07561a6695f4f3320f47030e236c
+
+% copyright: Copyright (C) 1993, 1997 Javier Bezos, 2001-2019 Javier Bezos, CervanTeX
+% title: Hyphenation patterns for Spanish
+% notice: This file is part of the hyph-utf8 package.
+%     See http://www.hyphenation.org/tex for more information.
+% language:
+%     name: Spanish
+%     tag: es
+% version: 5.0 2019-09-24
+% authors:
+%   -
+%     name: Javier Bezos
+% licence:
+%     name: MIT/X11
+%     url: https://opensource.org/licenses/MIT
+%     text: >
+%         Permission is hereby granted, free of charge, to any person obtaining a copy
+%         of this software and associated documentation files (the "Software"), to deal
+%         in the Software without restriction, including without limitation the rights
+%         to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+%         copies of the Software, and to permit persons to whom the Software is
+%         furnished to do so, subject to the following conditions:
+%
+%         The above copyright notice and this permission notice shall be included in
+%         all copies or substantial portions of the Software.
+%
+%         THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+%         IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+%         FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+%         AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+%         LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+%         OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+%         SOFTWARE.
+% hyphenmins:
+%     typesetting:
+%         left: 2
+%         right: 2
+% texlive:
+%     synonyms:
+%         - espanol
+%     encoding: ec
+%     babelname: spanish
+%     legacy_patterns: eshyph.tex
+%     message: Spanish hyphenation patterns
+%     description: Hyphenation patterns for Spanish in T1/EC and UTF-8 encodings.
+% ==========================================
+%
+% For further info, bug reports and comments:
+%
+%       https://github.com/jbezos/tex-hyphen-spanish
+%
+% I would like to thanks Francesc Carmona for his permission
+% to steal parts of his work without restrictions. For his
+% patterns, (c) by Francesc Carmona
+%
+%
+%
+% _____________________________________________________________
+% Javier Bezos                | http://www.cervantex.es/
+% .............................................................
+% TeX y tipografia            | http://www.texnia.com/
+%
+
+https://raw.githubusercontent.com/hyphenation/tex-hyphen/master/hyph-utf8/tex/generic/hyph-utf8/patterns/tex/hyph-pt.tex
+
+c110a39e501db372d1d755e1c64464321a2efa7d8e9617f66001000389b941f2
+
+% title: Hyphenation patterns for Portuguese
+% copyright: Copyright (C) 1987, 1994, 1996, 2015 Pedro J. de Rezende, 1996, 2015 J. Joao Dias Almeida, 2024 Leonardo Araujo and Aline Benevides
+% notice: This file is part of the hyph-utf8 package.
+%     See http://www.hyphenation.org/tex for more information.
+% language:
+%     name: Portuguese
+%     tag: pt
+% version: 1.4 2024-07-13
+% authors:
+%   -
+%     name: Pedro J. de Rezende
+%     contact: rezende (at) ic.unicamp.br
+%   -
+%     name: J. Joao Dias Almeida
+%     contact: jj (at) di.uminho.pt
+%   -
+%     name: Leonardo Araujo
+%     contact: leolca (at) gmail.com
+%   -
+%     name: Aline Benevides
+%     contact: benevides.aline12 (at) gmail.com
+% licence:
+%     name: BSD 3-clause licence
+%     url: https://opensource.org/licenses/BSD-3-Clause
+%     text: >
+%         Redistribution and use in source and binary forms, with or without
+%         modification, are permitted provided that the following conditions
+%         are met:
+%         * Redistributions of source code must retain the above copyright
+%           notice, this list of conditions and the following disclaimer.
+%         * Redistributions in binary form must reproduce the above copyright
+%           notice, this list of conditions and the following disclaimer in the
+%           documentation and/or other materials provided with the
+%           distribution.
+%         * Neither the name of the University of Campinas, of the University
+%           of Minho nor the names of its contributors may be used to endorse
+%           or promote products derived from this software without specific
+%           prior written permission.
+% 
+%         THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+%         "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+%         LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+%         A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL PEDRO J. DE
+%         REZENDE OR J.JOAO DIAS ALMEIDA BE LIABLE FOR ANY DIRECT, INDIRECT,
+%         INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
+%         BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS
+%         OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED
+%         AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+%         LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY
+%         WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+%         POSSIBILITY OF SUCH DAMAGE.
+% hyphenmins:
+%     typesetting:
+%         left: 2
+%         right: 3
+% changes:
+%     - Version 1.4 Release date: 13/07/2024 Leonardo Araujo and Aline Benevides
+%     - Version 1.3 Release date: 12/08/2015 Pedro J. de Rezende and J. Joao Dias Almeida
+%     - Version 1.2 Release date: 07/21/1996 Pedro J. de Rezende and J. Joao Dias Almeida
+%     - Version 1.1 Release date: 04/12/1994 Pedro J. de Rezende
+%     - Version 1.0 Release date: 02/13/1987 Pedro J. de Rezende
+% texlive:
+%     synonyms:
+%         - portuges
+%     encoding: ec
+%     babelname: portuguese
+%     legacy_patterns: pthyph.tex
+%     message: Portuguese hyphenation patterns
+%     description: Hyphenation patterns for Portuguese in T1/EC and UTF-8 encodings.
+%
+
+https://raw.githubusercontent.com/hyphenation/tex-hyphen/master/hyph-utf8/tex/generic/hyph-utf8/patterns/tex/hyph-it.tex
+
+6ce56ed6ed2ca7c0688838e366e6595e0429f984f4fc6e96ec045cebb1e76a47
+
+% title: Hyphenation patterns for Italian
+% copyright: Copyright (C) 2008-2011 Claudio Beccari
+% notice: This file is part of the hyph-utf8 package.
+%     See http://www.hyphenation.org/tex for more information.
+% language:
+%     name: Italian
+%     tag: it
+% version: 4.9 2014/04/22
+% authors:
+%   -
+%     name: Claudio Beccari
+%     contact: claudio.beccari (at) gmail.com
+% licence:
+%     - This file is available under any of the following licences:
+%     -
+%         name: LPPL
+%         version: 1.3
+%         or_later: true
+%         url: http://www.latex-project.org/lppl.txt
+%         status: maintained
+%         maintainer: Claudio Beccari, e-mail claudio dot beccari at gmail dot com
+%     -
+%         name: MIT
+%         url: https://opensource.org/licenses/MIT
+%         text: >
+%             Permission is hereby granted, free of charge, to any person
+%             obtaining a copy of this software and associated documentation
+%             files (the "Software"), to deal in the Software without
+%             restriction, including without limitation the rights to use,
+%             copy, modify, merge, publish, distribute, sublicense, and/or sell
+%             copies of the Software, and to permit persons to whom the
+%             Software is furnished to do so, subject to the following
+%             conditions:
+%
+%             The above copyright notice and this permission notice shall be
+%             included in all copies or substantial portions of the Software.
+%
+%             THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+%             EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+%             OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+%             NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+%             HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+%             WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+%             FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+%             OTHER DEALINGS IN THE SOFTWARE.
+% hyphenmins:
+%     typesetting:
+%         left: 2
+%         right: 2
+% changes:
+%     - 2014-04-22 - Add few patterns involving `h'
+%     - 2011-08-16 - Change the licence from GNU LGPL into LPPL v1.3.
+%     - 2010-05-24 - Fix for Italian patterns for proper hyphenation of -ich and Ljubljana.
+%     - 2008-06-09 - Import of original ithyph.tex into hyph-utf8 package.
+%     - 2008-03-08 - (last change in ithyph.tex)
+% texlive:
+%     encoding: ascii
+%     babelname: italian
+%     legacy_patterns: ithyph.tex
+%     message: Italian hyphenation patterns
+%     description: |-
+%         Hyphenation patterns for Italian in ASCII encoding.
+%         Compliant with the Recommendation UNI 6461 on hyphenation
+%         issued by the Italian Standards Institution
+%         (Ente Nazionale di Unificazione UNI).
+% ==========================================
+%
+% These hyphenation patterns for the Italian language are supposed to comply
+% with the Recommendation UNI 6461 on hyphenation issued by the Italian
+% Standards Institution (Ente Nazionale di Unificazione UNI).  No guarantee
+% or declaration of fitness to any particular purpose is given and any
+% liability is disclaimed.
+%
+
+https://raw.githubusercontent.com/hyphenation/tex-hyphen/master/hyph-utf8/tex/generic/hyph-utf8/patterns/tex/hyph-nl.tex
+
+d21499bfbee53e4d50e867ef92a41fd28b65725d7c91c980e4f8f02889bf6b2a
+
+% title: Hyphenation patterns for Dutch
+% copyright: Copyright (C) 1996 Piet Tutelaers
+% notice: This file is part of the hyph-utf8 package.
+%     See http://www.hyphenation.org/tex for more information.
+% language:
+%     name: Dutch
+%     tag: nl
+% version: 1.1 (November 1996)
+% licence:
+%     name: MIT
+%     url: https://opensource.org/licenses/MIT
+% authors:
+%     -
+%         name: Piet Tutelaers
+%         contact: P.T.H.Tutelaers (at) tue.nl
+% hyphenmins:
+%     typesetting:
+%         left: 2
+%         right: 2
+% changes:
+%     - Version 1.1 November 1996
+%     - Copyright changed March 2000
+% texlive:
+%     encoding: ec
+%     babelname: dutch
+%     legacy_patterns: nehyph96.tex
+%     message: Dutch hyphenation patterns
+%     description: |-
+%         Hyphenation patterns for Dutch in T1/EC and UTF-8 encodings.
+%         These patterns don't handle cases like 'menuutje' > 'menu-tje',
+%         and don't hyphenate words that have different hyphenations according
+%         to their meaning.
+% known_bugs:
+%     xi-ii: 'when we’d expect xiii for a roman number (see GitHub issue #29)'
+% ==========================================
+% PURPOSE: 8-bit hyphenation patterns for TeX based upon the new Dutch
+%          spelling, officially since 1 August 1996. These patterns follow
+%          the new hyphenation rules in the ‘Woordenlijst Nederlandse
+%          Taal, SDU Uitgevers, Den Haag 1995’ (the so called ‘Groene
+%          Boekje’) described in section 5.2 (Het afbreekteken).
+%
+%          The main differences with our earlier patterns based upon the
+%          CELEX dictionary are:
+%           (1) provide 8-bit patterns based upon the T1 character encoding
+%               (the encoding for DC/EC compatible TeX fonts)
+%           (2) don’t hyphenate if this results in a syllable of one letter
+%               before or after the hyphen (hence hyphens in a-drenaline,
+%               studi-o, mensa-pen and vide-oachtig are invalid)
+%           (3) handle words derived from other languages (‘bastaard
+%               woorden’) according to the new rules
+%
+%          Like the CELEX patterns these patterns don’t hyphenate:
+%           (4) in a changing syllable (menuutje can not be hyphenated as
+%               menu-tje)
+%           (5) in words that have different hyphenations according to
+%               there meaning (buur-tje/buurt-je)
+%
+
+https://raw.githubusercontent.com/hyphenation/tex-hyphen/master/hyph-utf8/tex/generic/hyph-utf8/patterns/tex/hyph-pl.tex
+
+83ddbbd21bc06a44bc4f4a4c49c38782e809cff5f026b764c044daa29e818843
+
+% title: Hyphenation patterns for Polish
+% copyright: Copyright (C) 1987-1995 Hanna Kołodziejska, Bogusław Jackowski, Marek Ryćko
+% notice: This file is part of the hyph-utf8 package.
+%     See http://www.hyphenation.org/tex for more information.
+% language:
+%     name: Polish
+%     tag: pl
+% version: 3.0a, Wednesday, May 17th, 1995
+% authors:
+%   -
+%     name: Hanna Kołodziejska
+%   -
+%     name: Bogusław Jackowski
+%     contact: b_jackowski (at) gust.org.pl
+%   -
+%     name: Marek Ryćko
+%     contact: marek (at) do.com.pl
+% licence:
+%     - This file is made available under any of the following licences:
+%     -
+%         name: MIT
+%         url: https://opensource.org/licenses/MIT
+%         text: >
+%             Permission is hereby granted, free of charge, to any person
+%             obtaining a copy of this software and associated documentation
+%             files (the “Software”), to deal in the Software without
+%             restriction, including without limitation the rights to use,
+%             copy, modify, merge, publish, distribute, sublicense, and/or sell
+%             copies of the Software, and to permit persons to whom the
+%             Software is furnished to do so, subject to the following
+%             conditions:
+%
+%             The above copyright notice and this permission notice shall be
+%             included in all copies or substantial portions of the Software.
+%
+%             THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND,
+%             EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+%             OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+%             NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+%             HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+%             WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+%             FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+%             OTHER DEALINGS IN THE SOFTWARE.
+%     - text: >
+%         This macro file belongs to the public domain
+%         under the conditions specified by the author of TeX:
+%
+%            “Macro files like PLAIN.TEX should not be changed in any way,
+%             except with respect to preloaded fonts,
+%             unless the changes are authorized by the authors of the macros.”
+%
+%                                                   Donald E. Knuth
+% hyphenmins:
+%     typesetting:
+%         left: 2
+%         right: 2
+% changes:
+%     - The first version of the patterns was developed
+%           by Hanna Kołodziejska (1987).
+%     - The adaptation to the LeX format (see below) and extensive modification
+%           were done by Bogusław Jackowski & Marek Ryćko (1987--1989).
+%     - The hyphenation rules were further improved and adapted to the
+%           TeX 3.x requirements by Hanna Kołodziejska (1991).
+%     - Lone-standing version (3.0a) of patterns was prepared (under pressure
+%           from LaTeX users) by Bogusław Jackowski and Marek Ryćko, following
+%           Mariusz Olko's suggestions, 1995.
+%     - The LeX format mentioned above was the first version of the adaptation
+%           of TeX to the Polish language. The next version is called MeX.
+% texlive:
+%     encoding: qx
+%     babelname: polish
+%     legacy_patterns: plhyph.tex
+%     message: Polish hyphenation patterns
+%     description: |-
+%         Hyphenation patterns for Polish in QX and UTF-8 encodings.
+%         These patterns are also used by Polish TeX formats MeX and LaMeX.
+%
+
+https://raw.githubusercontent.com/hyphenation/tex-hyphen/master/hyph-utf8/tex/generic/hyph-utf8/patterns/tex/hyph-uk.tex
+
+9f57d9593f4b8a93e033f7f9649aaf3abb49d17117cbd987692b626e13374c55
+
+% title: Hyphenation patterns for Ukrainian
+% copyright: Copyright (C) 1998-2001 Maksym Polyakov
+% notice: This file is part of the hyph-utf8 package.
+%     See http://www.hyphenation.org/tex for more information.
+% language:
+%     name: Ukrainian
+%     tag: uk
+% version: 2001/05/10
+% authors:
+%   -
+%     name: Maksym Polyakov
+%     contact: polyama (at) auburn.edu, mpoliak (at) i.com.ua
+% licence:
+%     - This file is available under any of the following licences:
+%     -
+%         name: MIT
+%         url: https://opensource.org/licenses/MIT
+%     -
+%         name: LPPL
+%         url: https://latex-project.org/lppl/
+% hyphenmins:
+%     typesetting:
+%         left: 2
+%         right: 2
+% texlive:
+%     encoding: t2a
+%     babelname: ukrainian
+%     use_old_patterns_comment: The old system allows choosing patterns and encodings manually. That mechanism needs to be implemented first in this package, so we still fall back on old system.
+%     legacy_patterns: ukrhyph.tex
+%     message: Ukrainian hyphenation patterns
+%     description: |-
+%         Hyphenation patterns for Ukrainian in T2A and UTF-8 encodings.
+%         For 8-bit engines, the 'ukrhyph' package provides a number of
+%         different pattern sets, as well as different (8-bit) encodings, that
+%         can be chosen at format-generation time.  The UTF-8 version only
+%         provides the default pattern set.  A mechanism similar to the one used
+%         for 8-bit patterns may be implemented in the future.
+%
+
+https://raw.githubusercontent.com/hyphenation/tex-hyphen/master/hyph-utf8/tex/generic/hyph-utf8/patterns/tex/hyph-el-monoton.tex
+
+a3aa9ecba9c00dd958a2b1d1d3b3aa851701f6d0027ef9cc9d7365e432c5acb0
+
+% title: Hyphenation patterns for Modern Greek, monotonic
+% copyright: Copyright (C) 2008-2011 Dimitrios Filippou
+% notice: This file is part of the hyph-utf8 package.
+%     See http://www.hyphenation.org/tex for more information.
+% language:
+%     name: Modern Greek, monotonic spelling
+%     tag: el-monoton
+% version: 5.0
+% authors:
+%   -
+%     name: Dimitrios Filippou
+%     contact: dimitrios.ap.filippou (at) gmail.com
+% licence:
+%     - This file is available under any of the following licences:
+%     -
+%         name: LPPL
+%         url: https://latex-project.org/lppl/
+%     -
+%         name: MIT
+%         url: https://opensource.org/licenses/MIT
+% hyphenmins:
+%     typesetting:
+%         left: 1
+%         right: 1
+% changes:
+%     - Created:       June 6, 2008
+%     - Last modified: Sept. 12, 2011
+% texlive:
+%     babelname: monogreek
+%     use_old_patterns_comment: Old patterns work in a different way, one-to-one conversion from UTF-8 is not possible.
+%     legacy_patterns: grmhyph5.tex
+%     message: Hyphenation patterns for uni-accent (monotonic) Modern Greek
+%     package: greek
+% ==========================================
+% This file was first created by mechanical translation from
+% GRMhyph5.tex via "elhyph-utf8 -m -c" (version 0.1 by Peter
+% Heslin -- p.j.heslin at durham dot ac dot uk). Some additions
+% were also made by hand.
+%
+% Created by Dimitrios Filippou with some ideas borrowed from
+% Yannis Haralambous, Kostis Dryllerakis and Claudio Beccari.
+% Mojca Miklavec adapted it for the "hyph-utf8" package.
+%
+% These hyphenation patterns are explained in "modern.pdf", which
+% can be found in the "elhyphen" or "hyphenation-greek" package.
+%
+% Documentation in English can be found in: D. Filippou,
+% "Hyphenation patterns for Ancient and Modern Greek," in
+% "TeX, XML, and Digital Typography" (A. Syropoulos et al.,
+% eds.), Lecture Notes in Computer Science 3130, Springer-Verlag
+% Berlin-Heidelberg, 2004. ISBN 3-540-22801-2.
+%
+
+https://raw.githubusercontent.com/hyphenation/tex-hyphen/master/hyph-utf8/tex/generic/hyph-utf8/patterns/tex/hyph-tr.tex
+
+9243b6fc1426b07dae71c6136bd7d4a907e01a36ab6326f349ee6c310e6bb2b5
+
+% title: Hyphenation patterns for Turkish
+% copyright: Copyright (C) 1987 Pierre A. MacKay, 2008, 2011 TUG
+% notice: This file is part of the hyph-utf8 package.
+%     See http://www.hyphenation.org/tex for more information.
+% language:
+%     name: Turkish
+%     tag: tr
+% authors:
+%     -
+%         name: Pierre A. MacKay
+%     -
+%         name: H. Turgut Uyar
+%         contact: uyar (at) itu.edu.tr
+%     -
+%         name: S. Ekin Kocabas
+%         contact: kocabas (at) stanford.edu
+%     -
+%         name: Mojca Miklavec
+% licence:
+%     name: LPPL
+%     version: 1
+%     or_later: true
+%     url: https://latex-project.org/lppl/lppl-1-0.html
+% hyphenmins:
+%     typesetting:
+%         left: 2
+%         right: 2
+% changes:
+%     - 2008-06-25/27/28 - create this file by adapting Ottoman rules for modern Turkish
+%     - 2011-08-10 - add LPPL licence with permission of Pierre A. MacKay
+% texlive:
+%     encoding: ec
+%     babelname: turkish
+%     legacy_patterns: tkhyph.tex
+%     message: Turkish hyphenation patterns
+%     description: |-
+%         Hyphenation patterns for Turkish in T1/EC and UTF-8 encodings.
+%         Auto-generated from a script included in the distribution.
+%         The patterns for Turkish were first produced for the Ottoman Texts
+%         Project in 1987 and were suitable for both Modern Turkish and Ottoman
+%         Turkish in Latin script, however the required character set didn't fit
+%         into EC encoding, so support for Ottoman Turkish had to be dropped to
+%         keep compatibility with 8-bit engines.
+% ==========================================
+% This file is auto-generated from
+% source/generic/hyph-utf8/languages/tr/generate_patterns_tr.rb
+% that is part of hyph-utf8.
+% Please don't modify this file; modify the generating script instead.
+%
+% Credits:
+% - algorithm developed by P. A. MacKay for the Ottoman Texts Project in 1987
+% - rules adapted for modern Turkish by H. Turgut Uyar <uyar at itu.edu.tr>
+% - initiative to improve Turkish patterns by S. Ekin Kocabas <kocabas at stanford.edu>
+% - script written by Mojca Miklavec <mojca.miklavec.lists at gmail.com> in June 2008
+%
+% See also:
+% - http://mirror.ctan.org/language/turkish/hyphen/turk_hyf.c
+% - http://www.tug.org/TUGboat/Articles/tb09-1/tb20mackay.pdf
+%
+% Differences with Ottoman patterns:
+% - adapted for the use on modern TeX engines, using UTF-8 charactes
+% - only letters for Modern Turkish + âîû (the first one often needed, the other two don't hurt)
+% - (if needed, support for Ottoman Turkish might be provided separately under language code 'ota')
+%

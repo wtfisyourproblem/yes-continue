@@ -1,0 +1,16 @@
+离线英汉词典
+
+词典数据来自 DanielGregorini / koreader-dicts v1.5.0 的 en-zh.zip，独立于 KOReader 阅读器。
+https://github.com/DanielGregorini/koreader-dicts/releases/tag/v1.5.0
+
+数据采用 CC BY-SA 4.0，原始来源的许可条件同时适用。AO3 Reader 将 StarDict 转为只读 SQLite，重建检索索引，分别保存音标、词性、释义和例句，显示时整理繁简字形和重复译词。整理后的词典数据按 CC BY-SA 4.0 共享。
+https://creativecommons.org/licenses/by-sa/4.0/
+
+感谢 Princeton WordNet 3.0、Chinese Open Wordnet（经 Open Multilingual Wordnet 1.4）及英文维基词典贡献者（经 Kaikki.org 和 Wiktextract）。
+https://wordnet.princeton.edu/license-and-commercial-use
+https://github.com/omwn/omw-data/blob/main/wns/cow/LICENSE
+https://kaikki.org/dictionary/
+https://en.wiktionary.org/
+
+OpenCC 繁简转换数据由 BYVoid 和 OpenCC 贡献者提供。项目从 TSCharacters 和 TSPhrases 提取精简对应表，仅用于整理中文显示。适用 Apache License 2.0。
+https://github.com/BYVoid/OpenCC
