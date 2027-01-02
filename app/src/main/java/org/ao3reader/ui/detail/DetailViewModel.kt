@@ -27,7 +27,7 @@ import org.ao3reader.core.data.online.Ao3AdultConsentRequired
 import org.ao3reader.core.data.online.Ao3AuthenticationRequired
 import org.ao3reader.core.data.online.Ao3ChallengeRequiredException
 import org.ao3reader.core.data.online.Ao3Client
-import org.ao3reader.core.data.online.Ao3NetworkException
+import org.ao3reader.core.data.online.isTransportFailure
 import org.ao3reader.core.data.online.Ao3WorkRestricted
 import org.ao3reader.core.data.online.Ao3WorkBundle
 import org.ao3reader.core.data.online.SiteEndpoint
@@ -51,8 +51,9 @@ import org.ao3reader.core.model.Work
 import org.ao3reader.translation.TranslationCacheManager
 import org.ao3reader.translation.TranslationCacheTask
 import org.ao3reader.translation.TranslationTaskStatus
+import org.ao3reader.ui.common.StatusReviewSection
+import org.ao3reader.ui.common.StatusReviewState
 import org.ao3reader.ui.common.UiNotice
-import java.io.IOException
 
 /** 详情页翻译的并发上限。 */
 private const val TRANSLATION_GROUP_CONCURRENCY = 3
@@ -111,6 +112,7 @@ data class DetailUiState(
     /** 在线作品的订阅状态：null 表示无法判断（未登录 / 挑战页）。 */
     val subscribed: Boolean? = null,
     val actionDialog: String? = null,
+    val statusReviewDialog: StatusReviewState? = null,
     val adultConsentUrl: String? = null,
     val loginRequired: Boolean = false,
     val challengeRequired: Boolean = false,
@@ -165,15 +167,54 @@ class DetailViewModel(
                             TranslationTaskStatus.COMPLETED -> notice(
                                 UiNotice("译文缓存完成 ${next.done}/${next.total} 章"),
                             )
-                            TranslationTaskStatus.FAILED -> notice(
-                                UiNotice(
-                                    text = "译文缓存完成，${next.failedCount} 章失败",
-                                    actionLabel = "重试",
-                                    long = true,
+                            TranslationTaskStatus.FAILED -> {
+                                val chapters = _state.value.chapters
+                                val failedLines = task?.failedChapters.orEmpty().sorted().map { idx ->
+                                    val title = chapters.getOrNull(idx)?.title?.takeIf { it.isNotBlank() }
+                                    if (title != null) "第 ${idx + 1} 章 · $title" else "第 ${idx + 1} 章"
+                                }
+                                val errorReason = task?.lastError?.takeIf { it.isNotBlank() }
+                                val review = StatusReviewState(
+                                    title = "核对译文缓存",
+                                    sections = buildList {
+                                        add(StatusReviewSection("已完成", "${next.done}/${next.total} 章"))
+                                        add(
+                                            StatusReviewSection(
+                                                title = "失败章节",
+                                                summary = "${next.failedCount} 章失败",
+                                                lines = failedLines.ifEmpty { listOf("有 ${next.failedCount} 章未完成翻译。") },
+                                                risk = true,
+                                                initiallyExpanded = true,
+                                            ),
+                                        )
+                                        if (errorReason != null) {
+                                            add(
+                                                StatusReviewSection(
+                                                    title = "失败原因",
+                                                    summary = "详情",
+                                                    lines = listOf(errorReason),
+                                                    initiallyExpanded = true,
+                                                ),
+                                            )
+                                        }
+                                    },
+                                    notices = listOf(
+                                        "失败可能是网络波动、翻译额度限制或章节过长所致。你可以先确认失败原因，再决定是否重新翻译这些章节。",
+                                    ),
+                                    confirmLabel = "重试失败章节",
+                                    dismissLabel = "暂不重试",
                                     needsNotificationPermission = true,
-                                    onAction = { retryTranslationCache() },
-                                ),
-                            )
+                                    onConfirm = { retryTranslationCache() },
+                                )
+                                notice(
+                                    UiNotice(
+                                        text = "译文缓存完成，${next.failedCount} 章失败",
+                                        actionLabel = "查看",
+                                        long = true,
+                                        onAction = { _state.update { it.copy(statusReviewDialog = review) } },
+                                    ),
+                                )
+                            }
                             else -> Unit
                         }
                     }
@@ -233,7 +274,8 @@ class DetailViewModel(
                 val entry = downloads[workId] ?: return@collect
                 if (entry.awaitingUpdate && entry.pendingUpdateKey != _state.value.pendingUpdate?.confirmKey) {
                     val next = online.latestUpdateCheck(workId)
-                    _state.update { it.copy(pendingUpdate = next, updateDialog = next.takeUnless { c -> c.deferredSameDiff }) }
+                    val prompt = next.takeUnless { it.deferredSameDiff || !it.diff?.downloadTitleIssues.isNullOrEmpty() }
+                    _state.update { it.copy(pendingUpdate = next, updateDialog = prompt) }
                 }
                 if (!entry.finished) return@collect
                 runCatching { applyLocalSnapshot(workId) }
@@ -820,15 +862,13 @@ class DetailViewModel(
                 _state.update { it.copy(syncProgress = null, pendingUpdate = verified, updateDialog = verified) }
                 return@launch
             }
-            val text = if (result.failed == 0) "已核对 ${result.total} 章本地正文，未发现变化。" else manualSyncMessage(result)
+            val text = if (result.total == 0) {
+                manualSyncMessage(result)
+            } else {
+                "已核对 ${result.total} 章本地正文，未发现变化。"
+            }
             _state.update { it.copy(syncProgress = null) }
-            onNotice(
-                if (result.failed > 0) {
-                    UiNotice(text = text, actionLabel = "重试", long = true, onAction = retry)
-                } else {
-                    UiNotice(text)
-                },
-            )
+            onNotice(UiNotice(text))
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
@@ -848,31 +888,16 @@ class DetailViewModel(
 
     private fun manualSyncMessage(result: ManualSyncOutcome): String {
         val sync = result.sync
-        if (result.total == 0) {
-            return when {
-                // 远端删章是本应用里唯一会丢本地内容的同步动作，必须明确说出来。
-                sync.removedChapters > 0 && sync.addedChapters > 0 ->
-                    "已同步：目录已更新（新增 ${sync.addedChapters} 章，移除 ${sync.removedChapters} 章）。"
-                sync.removedChapters > 0 ->
-                    "已同步：AO3 删除了 ${sync.removedChapters} 章，本地目录已同步移除。"
-                sync.structureChanged -> "已同步：目录已更新，新章节打开时加载。"
-                sync.versionChanged -> "已同步：AO3 有正文更新，打开章节时刷新。"
-                sync.detailsChanged -> "已同步：作品详情有更新。"
-                else -> "已是最新，没有需要更新的内容。"
-            }
-        }
-        if (result.failed > 0) {
-            val base = "部分章节未更新（${result.failed}/${result.total} 章），已保留旧正文。"
-            return if (sync.removedChapters > 0) {
-                "$base 目录移除 ${sync.removedChapters} 章。"
-            } else {
-                base
-            }
-        }
-        return if (sync.removedChapters > 0) {
-            "已同步：已重新核对 ${result.updated} 章正文，目录移除 ${sync.removedChapters} 章。"
-        } else {
-            "已同步：已重新核对 ${result.updated} 章正文。"
+        return when {
+            // 远端删章是本应用里唯一会丢本地内容的同步动作，必须明确说出来。
+            sync.removedChapters > 0 && sync.addedChapters > 0 ->
+                "已同步：目录已更新（新增 ${sync.addedChapters} 章，移除 ${sync.removedChapters} 章）。"
+            sync.removedChapters > 0 ->
+                "已同步：AO3 删除了 ${sync.removedChapters} 章，本地目录已同步移除。"
+            sync.structureChanged -> "已同步：目录已更新，新章节打开时加载。"
+            sync.versionChanged -> "已同步：AO3 有正文更新，打开章节时刷新。"
+            sync.detailsChanged -> "已同步：作品详情有更新。"
+            else -> "已是最新，没有需要更新的内容。"
         }
     }
 
@@ -912,7 +937,7 @@ class DetailViewModel(
             onSyncSucceeded()
             val check = online.latestUpdateCheck(workId)
             if (check.hasSubstantiveUpdate && check.confirmKey != null) {
-                val promptFirstTime = check.pendingStatus != org.ao3reader.core.model.PendingUpdateStatus.DEFERRED
+                val promptFirstTime = !check.deferredSameDiff && check.diff?.downloadTitleIssues.isNullOrEmpty()
                 _state.update {
                     it.copy(
                         updateAvailable = true,
@@ -954,10 +979,14 @@ class DetailViewModel(
         }
     }
 
-    fun dismissUpdateDialog(dialog: org.ao3reader.core.model.UpdateCheck? = _state.value.updateDialog) {
+    fun dismissUpdateDialog(
+        dialog: org.ao3reader.core.model.UpdateCheck? = _state.value.updateDialog,
+        defer: Boolean = true,
+    ) {
         dialog ?: return
         val key = dialog.confirmKey
         _state.update { if (it.updateDialog?.confirmKey == key) it.copy(updateDialog = null) else it }
+        if (!defer) return
         viewModelScope.launch {
             if (key != null) runCatching { online.deferWorkUpdate(dialog.workId, key) }
         }
@@ -968,7 +997,7 @@ class DetailViewModel(
         _state.update { it.copy(updateDialog = null, importBusy = true) }
         viewModelScope.launch {
             try {
-                val cached = online.isCached(dialog.workId) ||
+                val cached = !dialog.diff?.downloadTitleIssues.isNullOrEmpty() || online.isCached(dialog.workId) ||
                     online.downloads.value[dialog.workId]?.awaitingUpdate == true
                 val intent = if (cached) {
                     org.ao3reader.core.model.UpdateIntent.REDOWNLOAD
@@ -1067,17 +1096,6 @@ class DetailViewModel(
     private fun hasReadableFullCache(workId: Long): Boolean {
         val snapshot = _state.value
         return online.isCached(workId) && (snapshot.cachedChapterStats?.bodyChapters ?: 0) > 0
-    }
-
-    private fun Throwable.isTransportFailure(): Boolean {
-        if (this is IOException) return true
-        if (this !is Ao3NetworkException) return false
-        var current = cause
-        while (current != null) {
-            if (current is IOException) return true
-            current = current.cause
-        }
-        return false
     }
 
     private suspend fun applyLocalSnapshot(workId: Long) {
@@ -1201,18 +1219,61 @@ class DetailViewModel(
                     else -> null
                 }
                 if (shadowFailure != null) {
+                    val incomplete = shadowResult is ShadowWriteResult.SkippedIncomplete
+                    val review = StatusReviewState(
+                        title = "目录未更新",
+                        sections = listOf(
+                            StatusReviewSection(
+                                title = "在线预览",
+                                summary = "${preview.chapters.size} 章",
+                                lines = listOf("已拉取最新在线信息，当前页面显示刷新后的预览。"),
+                            ),
+                            StatusReviewSection(
+                                title = "本地目录",
+                                summary = "未更新",
+                                lines = listOf(shadowFailure),
+                                risk = true,
+                                initiallyExpanded = true,
+                            ),
+                        ),
+                        notices = listOf(
+                            if (incomplete) {
+                                "AO3 返回的目录不完整，为避免破坏本地目录和笔记定位，本次未写入本地。"
+                            } else {
+                                "本地目录写入未完成，原有章节和阅读位置未受影响。"
+                            },
+                        ),
+                        confirmLabel = "重新刷新",
+                        dismissLabel = "保留当前",
+                        onConfirm = {
+                            viewModelScope.launch { refreshPreview(onNotice) }
+                        },
+                    )
                     onNotice(
                         UiNotice(
                             text = "已刷新，但本地目录未能更新：$shadowFailure",
-                            actionLabel = "重试",
+                            actionLabel = "查看",
                             long = true,
-                            onAction = {
-                                viewModelScope.launch { refreshPreview(onNotice) }
-                            },
+                            onAction = { _state.update { it.copy(statusReviewDialog = review) } },
                         ),
                     )
                 } else {
-                    onNotice(UiNotice("已刷新（共 ${preview.chapters.size} 章）"))
+                    val check = if (rowId > 0L) {
+                        runCatching { online.latestUpdateCheck(rowId) }.getOrNull()
+                    } else {
+                        null
+                    }
+                    val hasPending = check?.hasSubstantiveUpdate == true && check.confirmKey != null
+                    _state.update {
+                        it.copy(
+                            updateAvailable = hasPending,
+                            pendingUpdate = check.takeIf { hasPending },
+                            updateDialog = check.takeIf { hasPending },
+                        )
+                    }
+                    if (!hasPending) {
+                        onNotice(UiNotice("已刷新（共 ${preview.chapters.size} 章）"))
+                    }
                 }
             }
             .onFailure { failure ->
@@ -1232,5 +1293,9 @@ class DetailViewModel(
 
     fun dismissActionDialog() {
         _state.update { it.copy(actionDialog = null) }
+    }
+
+    fun dismissStatusReviewDialog() {
+        _state.update { it.copy(statusReviewDialog = null) }
     }
 }

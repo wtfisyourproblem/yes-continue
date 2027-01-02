@@ -11,6 +11,12 @@ pluginManagement {
                 "com.android.library" -> useModule("com.android.tools.build:gradle:${requested.version}")
                 "org.jetbrains.kotlin.android" ->
                     useModule("org.jetbrains.kotlin:kotlin-gradle-plugin:${requested.version}")
+                "org.jetbrains.kotlin.multiplatform" ->
+                    useModule("org.jetbrains.kotlin:kotlin-gradle-plugin:${requested.version}")
+                "org.jetbrains.compose" ->
+                    useModule("org.jetbrains.compose:compose-gradle-plugin:${requested.version}")
+                "androidx.room" ->
+                    useModule("androidx.room:room-gradle-plugin:${requested.version}")
                 "com.google.devtools.ksp" ->
                     useModule("com.google.devtools.ksp:symbol-processing-gradle-plugin:${requested.version}")
             }
@@ -65,6 +71,7 @@ rootProject.name = "AO3Reader"
 includeBuild("build-logic")
 
 include(":app")
+include(":shared")
 include(":core:model")
 include(":core:parsing")
 include(":core:data")

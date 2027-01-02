@@ -45,13 +45,16 @@ fun AppDialog(
     onConfirm: () -> Unit = onDismiss,
     dismissLabel: String? = "取消",
     confirmEnabled: Boolean = true,
+    /** 点外部或按返回键的被动关闭；默认与 [onDismiss] 相同，涉及业务暂缓的弹窗应单独传入。 */
+    onClose: () -> Unit = onDismiss,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
     val dialogWidth = minOf(screenWidth * 0.92f, 400.dp)
     Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        onDismissRequest = onClose,
+        // 外部点击统一由内部全屏背景处理，避免系统窗口与背景 clickable 重复回调。
+        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
     ) {
         Box(
             Modifier
@@ -59,7 +62,7 @@ fun AppDialog(
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                    onClick = onDismiss,
+                    onClick = onClose,
                 ),
             contentAlignment = Alignment.Center,
         ) {
@@ -124,7 +127,7 @@ fun AppDialog(
 }
 
 @Composable
-private fun DialogHeading(text: String) {
+internal fun DialogHeading(text: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier

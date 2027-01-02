@@ -19,12 +19,16 @@ fun UpdateConfirmDialog(
     confirmLabel: String = "确认更新",
     onConfirm: () -> Unit,
     onDefer: () -> Unit,
+    /** 仅关闭弹窗（点外部 / 返回键），不代表用户选择「暂不更新」。 */
+    onClose: () -> Unit = onDefer,
 ) {
     val diff = check.diff ?: return
+    val reviewTitles = diff.downloadTitleIssues.isNotEmpty()
     AppDialog(
-        title = "发现更新",
+        title = if (reviewTitles) "核对下载章节" else "发现更新",
         onDismiss = onDefer,
-        confirmLabel = confirmLabel,
+        onClose = onClose,
+        confirmLabel = if (reviewTitles) "确认更新并下载" else confirmLabel,
         onConfirm = onConfirm,
         dismissLabel = "暂不更新",
         confirmEnabled = check.confirmKey != null,
@@ -42,6 +46,11 @@ fun UpdateDiffSummary(
     showRevisionNotice: Boolean = true,
 ) {
     Column(modifier) {
+        diff.downloadTitleSection()?.let { section ->
+            Text(section.title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error)
+            section.lines.forEach { Text(it, Modifier.padding(vertical = 4.dp), style = MaterialTheme.typography.bodySmall) }
+            Text(DOWNLOAD_TITLE_NOTICE, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        }
         if (diff.removedChapters.isNotEmpty()) {
             DiffBlock(
                 "删除章节",
@@ -74,7 +83,9 @@ fun UpdateDiffSummary(
         if (diff.detailsChanged) {
             DiffBlock("作品详情", diff.detailsChangedFields.map(::updateFieldLabel).distinct())
         }
-        if (showRevisionNotice && diff.isSignificant && !diff.identityUncertain && diff.bodyRevisions.isEmpty()) {
+        if (showRevisionNotice && diff.isSignificant && !diff.identityUncertain &&
+            diff.bodyRevisions.isEmpty() && diff.downloadTitleIssues.isEmpty()
+        ) {
             Text(
                 "旧章如有修订，将一并更新。",
                 style = MaterialTheme.typography.bodySmall,

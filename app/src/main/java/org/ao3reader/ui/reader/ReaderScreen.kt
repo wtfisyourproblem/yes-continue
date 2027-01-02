@@ -140,6 +140,7 @@ fun ReaderScreen(
             check, confirmLabel = "确认下载",
             onConfirm = { vm.reviewDownload(true) },
             onDefer = { vm.reviewDownload(false) },
+            onClose = { vm.closeUpdateReview() },
         )
     }
     val sliceIndex by container.chapterSlices.observeIndex(workId)

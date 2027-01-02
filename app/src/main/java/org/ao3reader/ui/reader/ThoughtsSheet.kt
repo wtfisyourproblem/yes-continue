@@ -329,6 +329,7 @@ fun ThoughtsSheetContent(
                                     Column(Modifier.weight(1f).padding(start = 10.dp)) {
                                         Text(
                                             thought.text,
+                                            Modifier.fillMaxWidth(),
                                             style = MaterialTheme.typography.bodyMedium.copy(
                                                 fontSize = 15.sp,
                                                 lineHeight = 24.sp,

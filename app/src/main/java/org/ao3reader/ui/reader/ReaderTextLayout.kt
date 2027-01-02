@@ -121,7 +121,7 @@ fun mergeLangBlocks(blocks: List<LangBlock>): List<LangBlock> {
     return out
 }
 
-internal const val LAYOUT_ROUTING_VERSION = 26
+internal const val LAYOUT_ROUTING_VERSION = 27
 internal const val USE_MIXED_LAYOUT = true
 
 internal fun layoutSpecKey(

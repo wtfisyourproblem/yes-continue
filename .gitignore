@@ -75,3 +75,11 @@ service-account*.json
 # 本地签名和发布目录
 /release-signing/
 /releases/
+
+# Xcode 本机用户状态与自动生成的 workspace
+xcuserdata/
+iosApp/iosApp.xcodeproj/project.xcworkspace/
+
+# 本地发布产物
+/dist-release/
+*.ipa

@@ -24,7 +24,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.time.LocalDate
+import org.ao3reader.core.data.platform.CalendarDate
 import org.ao3reader.core.data.repository.ReadingBucket
 import org.ao3reader.core.data.repository.ReadingCalendarDay
 import org.ao3reader.ui.common.readingDurationText
@@ -40,7 +40,7 @@ fun ReadingStatsBarChart(
 ) {
     if (buckets.isEmpty()) return
     val max = buckets.maxOfOrNull { it.seconds }?.coerceAtLeast(1) ?: 1
-    val today = LocalDate.now().toString()
+    val today = CalendarDate.now().toString()
     val rows = if (buckets.size > 7) splitEvenly(buckets, 2) else listOf(buckets)
     val columns = rows.maxOf { it.size }.coerceAtLeast(1)
     val rowHeight = if (rows.size == 1) 132.dp else 104.dp
@@ -142,12 +142,12 @@ fun ReadingStatsMonthHeatmap(
     modifier: Modifier = Modifier,
 ) {
     if (buckets.isEmpty()) return
-    val firstDate = runCatching { LocalDate.parse(buckets.first().key) }.getOrNull() ?: return
-    val leading = firstDate.dayOfWeek.value - 1
+    val firstDate = runCatching { CalendarDate.parse(buckets.first().key) }.getOrNull() ?: return
+    val leading = firstDate.dayOfWeekValue - 1
     val cells: List<ReadingBucket?> = List(leading) { null } + buckets
     val rows = (cells.size + 6) / 7
     val max = buckets.maxOfOrNull { it.seconds }?.coerceAtLeast(1) ?: 1
-    val today = LocalDate.now().toString()
+    val today = CalendarDate.now().toString()
 
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -256,8 +256,8 @@ fun ReadingBucketCaption(bucket: ReadingBucket?, modifier: Modifier = Modifier) 
 private fun bucketDateLabel(key: String): String = runCatching {
     when (key.length) {
         10 -> {
-            val date = LocalDate.parse(key)
-            "${date.monthValue}月${date.dayOfMonth}日"
+            val date = CalendarDate.parse(key)
+            "${date.month}月${date.day}日"
         }
 
         7 -> "${key.substring(0, 4)}年${key.substring(5, 7).trimStart('0')}月"
@@ -268,7 +268,7 @@ private fun bucketDateLabel(key: String): String = runCatching {
 @Composable
 fun ReadingStreakCalendar(days: List<ReadingCalendarDay>, modifier: Modifier = Modifier) {
     if (days.isEmpty()) return
-    val leading = days.first().date.dayOfWeek.value - 1
+    val leading = days.first().date.dayOfWeekValue - 1
     val cells: List<ReadingCalendarDay?> = List(leading) { null } + days
     val rows = (cells.size + 6) / 7
     Column(modifier.fillMaxWidth()) {

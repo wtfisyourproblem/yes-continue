@@ -10,6 +10,7 @@ import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.getByType
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
+import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
 private data class AndroidSdkVersions(
     val compileSdk: Int,
@@ -82,5 +83,33 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             }
         }
         configureKotlinJvmTarget(versions.javaVersion)
+    }
+}
+
+class KmpLibraryConventionPlugin : Plugin<Project> {
+    override fun apply(target: Project) = with(target) {
+        pluginManager.apply("com.android.library")
+        pluginManager.apply("org.jetbrains.kotlin.multiplatform")
+
+        val versions = readSdkVersions()
+        extensions.configure<LibraryExtension> {
+            compileSdk = versions.compileSdk
+            buildToolsVersion = versions.buildTools
+            defaultConfig.minSdk = versions.minSdk
+            compileOptions {
+                sourceCompatibility = versions.javaVersion
+                targetCompatibility = versions.javaVersion
+            }
+        }
+        extensions.configure<KotlinMultiplatformExtension> {
+            androidTarget {
+                compilerOptions {
+                    jvmTarget.set(JvmTarget.fromTarget(versions.javaVersion.toString()))
+                }
+            }
+            iosArm64()
+            iosSimulatorArm64()
+            applyDefaultHierarchyTemplate()
+        }
     }
 }

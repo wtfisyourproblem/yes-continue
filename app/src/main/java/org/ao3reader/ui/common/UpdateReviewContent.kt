@@ -36,7 +36,9 @@ import org.ao3reader.core.model.WorkUpdateDiff
 @Composable
 internal fun UpdateReviewContent(diff: WorkUpdateDiff, modifier: Modifier) {
     val sections = remember(diff) { diff.reviewSections() }
-    var expanded by remember { mutableStateOf(emptySet<String>()) }
+    var expanded by remember(diff) {
+        mutableStateOf(sections.filter { it.initiallyExpanded }.map { it.title }.toSet())
+    }
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val noticeLimit = maxHeight * 0.5f
         Column {
@@ -69,7 +71,7 @@ internal fun UpdateReviewContent(diff: WorkUpdateDiff, modifier: Modifier) {
 }
 
 @Composable
-private fun ReviewHeader(section: UpdateReviewSection, open: Boolean, toggle: () -> Unit) {
+internal fun ReviewHeader(section: UpdateReviewSection, open: Boolean, toggle: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val tint = when {
         section.risk -> colors.error
@@ -100,9 +102,13 @@ private fun ReviewHeader(section: UpdateReviewSection, open: Boolean, toggle: ()
 private fun ReviewNotices(diff: WorkUpdateDiff, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     val style = MaterialTheme.typography.bodySmall.copy(lineHeight = 20.sp, color = colors.onSurfaceVariant)
-    val revisionNotice = diff.isSignificant && !diff.identityUncertain && diff.bodyRevisions.isEmpty()
-    if (diff.removedCount == 0 && !diff.identityUncertain && !revisionNotice && !diff.isDateOnly) return
+    val reviewTitles = diff.downloadTitleIssues.isNotEmpty()
+    val revisionNotice = !reviewTitles && diff.isSignificant && !diff.identityUncertain && diff.bodyRevisions.isEmpty()
+    if (!reviewTitles && diff.removedCount == 0 && !diff.identityUncertain && !revisionNotice && !diff.isDateOnly) return
     Column(modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (reviewTitles) {
+            Text(DOWNLOAD_TITLE_NOTICE, style = style, color = colors.error)
+        }
         if (diff.removedCount > 0) {
             Text("更新后，本地将移除这些章节的正文。划线摘录和感想会保留，但无法再跳转到原文。", style = style, color = colors.error)
         }

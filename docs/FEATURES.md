@@ -46,7 +46,7 @@
 - 大模型翻译正文时可附带作品和章节标题、标签与相邻段落片段。
 - 设置页可选的免费源包括微软翻译（Bing，批量）、腾讯 TranSmart（批量）、Google 免费接口；微软和腾讯互为备用。连接测试显示「可用」时，可能是备用服务返回了结果。原文和目标语言相同的测试也可能直接返回原文。
 - AI 源：OpenAI 兼容 `chat/completions`，使用 JSON 数组批量协议（`{"translations":[{"i":0,"t":"译文"}]}`），需要用户自行填写 HTTPS endpoint、模型和 API Key。
-- API Key 与会话 Cookie 使用 Android Keystore AES-GCM 加密。
+- API Key 与会话 Cookie 在 Android 端使用 Android Keystore AES-GCM、在 iOS 端使用系统 Keychain 加密。
 - 设置页可调整翻译小节字数（默认 3000）和大模型单批段数、字符数（默认 10 段、3000 字符）。免费源默认每批 8 段、1600 字符。批次请求速率默认每秒 0.5 批，设置页没有免费源批量参数或速率开关。
 
 ## AO3 在线

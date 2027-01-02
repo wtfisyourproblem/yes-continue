@@ -23,7 +23,7 @@ internal class MixedLineBreaker(
         private const val JA_NONSTART = "ぁぃぅぇぉっゃゅょゎゕゖァィゥェォッャュョヮヵヶー々ゝゞヽヾ・〻゛゜〜～ｧｨｩｪｫｯｬｭｮｰ･ㇰㇱㇲㇳㇴㇵㇶㇷㇸㇹㇺㇻㇼㇽㇾㇿ"
         private const val CROSS_EM = 0.125f
         private const val MAX_CROSS_EM = 0.20f
-        private const val EXTRA_SPACE_RATIO = 0.5f
+        private const val EXTRA_SPACE_RATIO = 0.8f
         private const val LETTER_LIMIT_EM = 0.04f
         private const val HANGUL_LIMIT_EM = 0.09f
         private const val MIN_TRACKING_EM = 0.004f
@@ -207,7 +207,7 @@ internal class MixedLineBreaker(
 
     private fun spaceExtra(i: Int): Float =
         if (rules == null && kinds[i - 1] == Kind.SPACE && text[offsets[i - 1]] == ' ') {
-            EnglishLayoutTuning.preferredSpaceExtra(measurer.spaceWidth(styles[i - 1]), 1, em)
+            EnglishLayoutTuning.preferredSpaceExtra(measurer.spaceWidth(styles[i - 1]), 1)
         } else 0f
 
     private fun hanGap(i: Int): Boolean {

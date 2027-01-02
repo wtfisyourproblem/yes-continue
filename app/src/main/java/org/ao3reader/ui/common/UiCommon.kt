@@ -783,6 +783,8 @@ fun TopTextAction(
             fontWeight = fontWeight,
             color = color,
             maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

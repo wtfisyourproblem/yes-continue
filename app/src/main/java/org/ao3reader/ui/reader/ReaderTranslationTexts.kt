@@ -13,7 +13,8 @@ internal data class ReaderTranslationItem(
 
 internal fun chapterTranslationItems(chapter: Chapter): List<ReaderTranslationItem> = buildList {
     fun addText(key: String, field: String, index: Int, text: String) {
-        if (text.isNotBlank() && !text.isImageParagraph()) {
+        // 图片占位段与音频行（♫ 开头）不送翻译；正文音频按段号排除，注释音频无段号对应，按前缀排除。
+        if (text.isNotBlank() && !text.isImageParagraph() && !(field != "paragraph" && text.startsWith("♫"))) {
             add(ReaderTranslationItem("${chapter.index}:$key", field, index, text))
         }
     }

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -243,6 +244,7 @@ fun DownloadTasksScreen(
             check = check,
             onConfirm = { vm.confirmUpdateReview() },
             onDefer = { vm.deferUpdateReview() },
+            onClose = { vm.closeUpdateReview() },
         )
     }
 
@@ -606,6 +608,7 @@ private fun TaskBookRow(
                     when (body.action) {
                         DownloadAction.PAUSE -> onPauseBody()
                         DownloadAction.REVIEW_UPDATE -> onReviewUpdate()
+                        DownloadAction.OPEN_DETAIL -> onOpen()
                         DownloadAction.LOGIN,
                         DownloadAction.CONFIRM_ADULT,
                         DownloadAction.VERIFY -> body.action?.let(onUnlock)
@@ -662,7 +665,8 @@ private fun TaskLine(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Box(Modifier.width(60.dp), contentAlignment = Alignment.CenterEnd) {
+            // 最小 72.dp 保持右对齐；系统字体放大时允许按文字实际宽度撑开，避免「新」字被裁掉。
+            Box(Modifier.widthIn(min = 72.dp), contentAlignment = Alignment.CenterEnd) {
                 val action = ui.action
                 if (showAction && action != null) {
                     TopTextAction(
@@ -671,6 +675,7 @@ private fun TaskLine(
                         trailing = true,
                         fontSize = 12.5.sp,
                         lineHeight = 18.sp,
+                        innerInset = 8.dp,
                     )
                 }
             }
@@ -682,7 +687,7 @@ private fun TaskLine(
                 Modifier
                     .fillMaxWidth()
                     .clickable { reasonExpanded = !reasonExpanded }
-                    .padding(start = 38.dp, top = 2.dp, end = 60.dp, bottom = 2.dp),
+                    .padding(start = 38.dp, top = 2.dp, end = 72.dp, bottom = 2.dp),
                 style = compactTextStyle(11.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = if (reasonExpanded) Int.MAX_VALUE else 2,

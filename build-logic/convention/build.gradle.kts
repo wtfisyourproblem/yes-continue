@@ -17,5 +17,9 @@ gradlePlugin {
             id = "ao3reader.android.application"
             implementationClass = "ao3reader.buildlogic.AndroidApplicationConventionPlugin"
         }
+        register("kmpLibrary") {
+            id = "ao3reader.kmp.library"
+            implementationClass = "ao3reader.buildlogic.KmpLibraryConventionPlugin"
+        }
     }
 }

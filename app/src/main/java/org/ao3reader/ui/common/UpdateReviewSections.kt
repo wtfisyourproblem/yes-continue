@@ -9,9 +9,25 @@ internal data class UpdateReviewSection(
     val summary: String,
     val lines: List<String> = emptyList(),
     val risk: Boolean = false,
+    val initiallyExpanded: Boolean = false,
 )
 
+internal const val DOWNLOAD_TITLE_NOTICE =
+    "文件与目录章数相同。确认后将按文件顺序更新正文，保留目录标题。若顺序有误，笔记和阅读位置可能错位。"
+
+internal fun WorkUpdateDiff.downloadTitleSection(): UpdateReviewSection? {
+    if (downloadTitleIssues.isEmpty()) return null
+    val lines = downloadTitleIssues.map { issue ->
+        val reason = if (issue.duplicate) "同名章节，缺少章节 ID" else "标题不一致"
+        "第 ${issue.index + 1} 章 · $reason\n" +
+            "目录　${issue.outlineTitle.ifBlank { "未命名" }}\n" +
+            "文件　${issue.fileTitle.ifBlank { "未命名" }}"
+    }
+    return UpdateReviewSection("章节标题", "${lines.size} 章待核对", lines, risk = true, initiallyExpanded = true)
+}
+
 internal fun WorkUpdateDiff.reviewSections(): List<UpdateReviewSection> = buildList {
+    downloadTitleSection()?.let { add(it) }
     if (removedChapters.isNotEmpty()) {
         val lines = removedChapters.map { chapter ->
             val position = chapter.oldIndex?.let { "原第 ${it + 1} 章 " }.orEmpty()

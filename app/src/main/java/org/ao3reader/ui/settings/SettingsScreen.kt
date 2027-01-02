@@ -61,6 +61,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.ao3reader.AppContainer
 import org.ao3reader.BuildConfig
+import org.ao3reader.core.data.db.DownloadTaskState
 import org.ao3reader.core.data.online.SiteEndpoint
 import org.ao3reader.core.data.repository.CacheUsage
 import org.ao3reader.core.model.AiPreset
@@ -149,14 +150,17 @@ fun SettingsScreen(
     val singleDownloading = downloads.values.any { !it.finished && !it.paused }
     val queue = downloadQueue
     val persistedSummary = org.ao3reader.ui.download.downloadSummary(downloadTasks, queue)
+    val hasAwaitingUpdate = downloadTasks.any { it.state == DownloadTaskState.AWAITING_UPDATE }
+    val hasFailedDownload = downloadTasks.any { it.state == DownloadTaskState.FAILED }
     val downloadSummary = when {
         queue?.running == true -> "${queue.done}/${queue.total}"
         queue?.paused == true -> "已暂停"
         persistedSummary?.running == true -> "下载中"
-        persistedSummary?.paused == true -> "已暂停"
-        persistedSummary?.failed == true -> "失败"
-        persistedSummary?.blockReason != null -> "待处理"
         singleDownloading -> "1 本"
+        persistedSummary?.blockReason != null -> "待处理"
+        hasAwaitingUpdate -> "待确认"
+        persistedSummary?.paused == true -> "已暂停"
+        hasFailedDownload -> "失败"
         else -> "—"
     }
 

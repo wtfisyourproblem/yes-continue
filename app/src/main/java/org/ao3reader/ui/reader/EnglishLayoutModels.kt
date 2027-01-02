@@ -41,6 +41,7 @@ internal class EnglishRun(
     val isObject: Boolean = false,
     /** 生成内容（连字符）的显示文本；正常 run 为 null，绘制时取原文切片。 */
     val displayOverride: String? = null,
+    val scaleX: Float = 1f,
 )
 
 internal class EnglishLine(
@@ -66,17 +67,15 @@ internal class EnglishLine(
 )
 
 internal object EnglishLayoutTuning {
-    const val VERSION = 6
+    const val VERSION = 8
 
     const val WIDTH_EPSILON = 0.5f
 
-    const val MAX_SPACE_RATIO = 1.50f
-    const val MAX_SPACE_EM = 0.15f
+    // MixedLineBreaker only. English paragraphs use EnglishLinePlanner (also 1.8x).
+    private const val MIXED_SPACE_RATIO = 1.8f
 
-    fun preferredSpaceExtra(naturalSpace: Float, spaceCount: Int, fontPx: Float): Float = minOf(
-        (MAX_SPACE_RATIO - 1f) * naturalSpace,
-        MAX_SPACE_EM * fontPx * spaceCount,
-    )
+    fun preferredSpaceExtra(naturalSpace: Float, spaceCount: Int): Float =
+        (MIXED_SPACE_RATIO - 1f) * naturalSpace * spaceCount
 
     const val MIN_OPERATION_BUDGET = 4096
     const val MAX_OPERATION_BUDGET = 200_000

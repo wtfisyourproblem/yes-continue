@@ -207,12 +207,13 @@ fun NoteRow(
                     .background(barColor),
             )
         }
-        Column(Modifier.weight(1f).padding(start = 10.dp)) {
+        val contentEnd = if (selectable || showDeleteAction) 0.dp else Inset.Page - 6.dp
+        Column(Modifier.weight(1f).padding(start = 10.dp, end = contentEnd)) {
             val originChapter = if (showQuote) note.originChapterLabel else null
             if (originChapter != null) {
                 Text(
                     originChapter,
-                    Modifier.padding(bottom = 3.dp),
+                    Modifier.fillMaxWidth().padding(bottom = 3.dp),
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontSize = 10.5.sp,
                         fontFeatureSettings = "tnum",
@@ -224,13 +225,18 @@ fun NoteRow(
             }
             val quote = note.displayQuote
             if (showQuote && note.isHighlight && !quote.isNullOrBlank()) {
-                Column(Modifier.onSizeChanged { quoteHeightPx = it.height }) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .onSizeChanged { quoteHeightPx = it.height },
+                ) {
                     Text(
                         when {
                             note.isMixedHighlight -> "双语 · "
                             note.anchorLayer == HighlightAnchorLayer.TRANSLATION -> "译文 · "
                             else -> ""
                         } + quote.replace('\n', ' '),
+                        Modifier.fillMaxWidth(),
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 19.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
@@ -250,14 +256,13 @@ fun NoteRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            val timeEnd = if (selectable || showDeleteAction) 0.dp else Inset.Page - 6.dp
             val metaStyle = MaterialTheme.typography.labelSmall.copy(
                 fontSize = 10.5.sp,
                 fontFeatureSettings = "tnum",
             )
             val metaColor = MaterialTheme.colorScheme.onSurfaceVariant
             Row(
-                Modifier.fillMaxWidth().padding(top = 3.dp, end = timeEnd),
+                Modifier.fillMaxWidth().padding(top = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (note.jumpDisabled) {

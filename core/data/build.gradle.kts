@@ -1,5 +1,7 @@
 plugins {
-    id("ao3reader.android.library")
+    id("ao3reader.kmp.library")
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.androidx.room)
     alias(libs.plugins.ksp)
 }
 
@@ -7,25 +9,49 @@ android {
     namespace = "org.ao3reader.core.data"
 }
 
-ksp {
-    arg("room.schemaLocation", layout.projectDirectory.dir("schemas").asFile.absolutePath)
+room {
+    schemaDirectory("$projectDir/schemas")
+}
+
+kotlin {
+    compilerOptions {
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
+
+    sourceSets {
+        commonMain.dependencies {
+            implementation(project(":core:model"))
+            implementation(project(":core:parsing"))
+            implementation(project(":core:translation"))
+
+            implementation(libs.androidx.room.runtime)
+            implementation(libs.androidx.datastore.preferences.core)
+            implementation(libs.ktor.client.core)
+            implementation(libs.okio)
+            implementation(libs.kotlinx.serialization.json)
+            implementation(libs.kotlinx.coroutines.core)
+        }
+        androidMain.dependencies {
+            implementation(libs.ktor.client.okhttp)
+            implementation(libs.kotlinx.coroutines.android)
+            implementation(libs.androidx.datastore.preferences)
+        }
+        iosMain.dependencies {
+            implementation(libs.ktor.client.darwin)
+            implementation(libs.androidx.sqlite.bundled)
+        }
+        val androidUnitTest by getting {
+            dependencies {
+                implementation(libs.junit)
+            }
+        }
+    }
 }
 
 dependencies {
-    implementation(project(":core:model"))
-    implementation(project(":core:parsing"))
-    implementation(project(":core:translation"))
-
-    implementation(libs.androidx.room.runtime)
-    implementation(libs.androidx.room.ktx)
-    ksp(libs.androidx.room.compiler)
-
-    implementation(libs.jsoup)
-    implementation(libs.okhttp)
-    implementation(libs.kotlinx.serialization.json)
-    implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.androidx.datastore.preferences)
-    testImplementation(libs.junit)
+    add("kspAndroid", libs.androidx.room.compiler)
+    add("kspIosArm64", libs.androidx.room.compiler)
+    add("kspIosSimulatorArm64", libs.androidx.room.compiler)
 }
 
 configurations.matching { it.name.contains("ksp", ignoreCase = true) }.configureEach {

@@ -2,7 +2,7 @@ package org.ao3reader.ui.stats
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import java.time.LocalDate
+import org.ao3reader.core.data.platform.CalendarDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,7 +27,7 @@ import org.ao3reader.core.data.settings.SettingsRepository
 
 data class ReadingStatsUiState(
     val range: ReadingRange = ReadingRange.WEEK,
-    val anchorDate: LocalDate = LocalDate.now(),
+    val anchorDate: CalendarDate = CalendarDate.now(),
     val periodLabel: String = "",
     val summary: ReadingPeriodSummary = ReadingPeriodSummary(),
     val chart: List<ReadingBucket> = emptyList(),
@@ -49,7 +49,7 @@ class ReadingStatsViewModel(
     private val settings: SettingsRepository,
 ) : ViewModel() {
     private val range = MutableStateFlow(ReadingRange.WEEK)
-    private val anchor = MutableStateFlow(LocalDate.now())
+    private val anchor = MutableStateFlow(CalendarDate.now())
     private val selectedKey = MutableStateFlow<String?>(null)
 
     private val period: Flow<ReadingPeriodStats> =
@@ -62,7 +62,7 @@ class ReadingStatsViewModel(
         settings.readingStatsEnabled,
         selectedKey,
     ) { period, finished, enabled, selected ->
-        val today = LocalDate.now()
+        val today = CalendarDate.now()
         ReadingStatsUiState(
             range = period.range,
             anchorDate = period.anchorDate,
@@ -96,7 +96,7 @@ class ReadingStatsViewModel(
     }
 
     fun nextPeriod() {
-        if (!hasNextPeriod(range.value, anchor.value, LocalDate.now())) return
+        if (!hasNextPeriod(range.value, anchor.value, CalendarDate.now())) return
         anchor.value = periodOf(range.value, anchor.value).end.plusDays(1)
         selectedKey.value = null
     }
@@ -105,12 +105,12 @@ class ReadingStatsViewModel(
         when (range.value) {
             ReadingRange.YEAR -> {
                 range.value = ReadingRange.MONTH
-                anchor.value = LocalDate.parse("${bucket.key}-01")
+                anchor.value = CalendarDate.parse("${bucket.key}-01")
             }
 
             ReadingRange.TOTAL -> {
                 range.value = ReadingRange.YEAR
-                anchor.value = LocalDate.of(bucket.key.toInt(), 1, 1)
+                anchor.value = CalendarDate.of(bucket.key.toInt(), 1, 1)
             }
 
             else -> selectedKey.value = bucket.key

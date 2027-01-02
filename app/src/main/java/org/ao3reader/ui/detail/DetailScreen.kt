@@ -51,6 +51,7 @@ import org.ao3reader.core.data.online.SiteEndpoint
 import org.ao3reader.core.model.SourceType
 import org.ao3reader.core.model.TranslationDisplayMode
 import org.ao3reader.core.model.Work
+import org.ao3reader.ui.common.StatusReviewDialog
 import org.ao3reader.ui.common.UpdateConfirmDialog
 import org.ao3reader.ui.common.UpdateDiffSummary
 import org.ao3reader.ui.reader.ExternalLinkDialog
@@ -387,6 +388,18 @@ fun DetailScreen(
         )
     }
 
+    state.statusReviewDialog?.let { review ->
+        StatusReviewDialog(
+            state = review,
+            onConfirm = {
+                vm.dismissStatusReviewDialog()
+                val action = review.onConfirm ?: return@StatusReviewDialog
+                if (review.needsNotificationPermission) runLongTask(action) else action()
+            },
+            onDismiss = vm::dismissStatusReviewDialog,
+        )
+    }
+
     downloadChallenge?.let { active ->
         if (downloadChallengeOpen) {
             ChallengeDialog(
@@ -419,6 +432,10 @@ fun DetailScreen(
             onDismiss = {
                 cacheDialogOpen = false
                 if (review != null) vm.dismissUpdateDialog(review)
+            },
+            onClose = {
+                cacheDialogOpen = false
+                if (review != null) vm.dismissUpdateDialog(review, defer = false)
             },
             confirmLabel = when {
                 review != null -> "确认更新并下载"
@@ -465,6 +482,7 @@ fun DetailScreen(
             check = check,
             onConfirm = { vm.confirmUpdateDialog(onNotice) },
             onDefer = { vm.dismissUpdateDialog(check) },
+            onClose = { vm.dismissUpdateDialog(check, defer = false) },
         )
     }
 

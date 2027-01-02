@@ -7,6 +7,7 @@ import org.ao3reader.core.data.download.PersistedDownloadTask
 import org.ao3reader.translation.TranslationCacheTask
 import org.ao3reader.translation.TranslationTaskStatus
 import org.ao3reader.core.data.repository.BatchCacheState
+import org.ao3reader.core.data.repository.DownloadFailureAction
 import org.ao3reader.core.data.repository.SyncPhase
 import org.ao3reader.core.data.repository.WorkCacheProgress
 import org.ao3reader.core.data.repository.WorkDownload
@@ -22,6 +23,7 @@ enum class DownloadAction {
     CONFIRM_ADULT,
     RESTART_TRANSLATION,
     REVIEW_UPDATE,
+    OPEN_DETAIL,
 }
 
 data class DownloadLineUi(
@@ -40,6 +42,7 @@ fun DownloadAction.label(): String = when (this) {
     DownloadAction.CONFIRM_ADULT -> "去确认"
     DownloadAction.RESTART_TRANSLATION -> "重新翻译"
     DownloadAction.REVIEW_UPDATE -> "查看更新"
+    DownloadAction.OPEN_DETAIL -> "查看"
 }
 
 fun chapterRatio(done: Int, total: Int): String =
@@ -79,7 +82,14 @@ fun bodyLine(download: WorkDownload?, task: PersistedDownloadTask?): DownloadLin
             val reason = download.message?.takeIf { it.isNotBlank() }
             return when {
                 download.blockReason != null -> blockedLine(download.blockReason, reason, ratio)
-                download.failed -> DownloadLineUi("失败$ratio", DownloadAction.RETRY, reason, DownloadTone.ERROR)
+                download.failed -> when (download.failureAction) {
+                    DownloadFailureAction.RETRY ->
+                        DownloadLineUi("失败$ratio", DownloadAction.RETRY, reason, DownloadTone.ERROR)
+                    DownloadFailureAction.REVIEW ->
+                        DownloadLineUi("需核对$ratio", DownloadAction.OPEN_DETAIL, reason, DownloadTone.WARNING)
+                    DownloadFailureAction.NONE ->
+                        DownloadLineUi("无法下载$ratio", action = null, reason = reason, tone = DownloadTone.ERROR)
+                }
                 download.pausedByUser -> DownloadLineUi("已暂停$ratio", DownloadAction.RESUME, tone = DownloadTone.MUTED)
                 else -> DownloadLineUi(reason ?: "已中断$ratio", DownloadAction.RESUME, reason, DownloadTone.WARNING)
             }
@@ -175,19 +185,18 @@ fun translationLine(task: TranslationCacheTask?, progress: WorkCacheProgress?): 
     }
 }
 
-/** 底部常驻条 / 设置页汇总：优先级 挡住 > 失败 > 运行中 > 暂停。 */
+/** 底部常驻条 / 设置页汇总：优先级 运行中 > 挡住 > 待确认 > 暂停。 */
 data class DownloadSummary(
     val text: String,
     val blockReason: DownloadBlockReason? = null,
-    val failed: Boolean = false,
     val running: Boolean = false,
     val paused: Boolean = false,
+    val reviewWorkId: Long? = null,
 )
 
 fun downloadSummary(
     tasks: Collection<PersistedDownloadTask>,
     queue: BatchCacheState?,
-    ignoredFailedWorkIds: Set<Long> = emptySet(),
     reconciled: Boolean = true,
     activeWorkIds: Set<Long> = emptySet(),
     includePaused: Boolean = true,
@@ -196,16 +205,6 @@ fun downloadSummary(
         tasks
     } else {
         tasks.filter { (it.state != DownloadTaskState.RUNNING && it.state != DownloadTaskState.QUEUED) || it.workId in activeWorkIds }
-    }
-    val blocked = visible.firstOrNull { it.state == DownloadTaskState.BLOCKED }
-    if (blocked != null) {
-        return DownloadSummary("下载待验证 · 《${blocked.title}》", blockReason = blocked.blockReason)
-    }
-    val failed = visible.firstOrNull {
-        it.state == DownloadTaskState.FAILED && it.workId !in ignoredFailedWorkIds
-    }
-    if (failed != null) {
-        return DownloadSummary("下载失败 · 《${failed.title}》", failed = true)
     }
     val running = visible.filter { it.state == DownloadTaskState.RUNNING }
     if (running.isNotEmpty()) {
@@ -218,7 +217,17 @@ fun downloadSummary(
         } else {
             "下载任务 · 《${current.title}》"
         }
-        return DownloadSummary(text, running = true)
+        return DownloadSummary("$text\n${phaseLabel(current.phase, current.done, current.total)}", running = true)
+    }
+    val blocked = visible.firstOrNull { it.state == DownloadTaskState.BLOCKED }
+    if (blocked != null) {
+        return DownloadSummary("下载待验证 · 《${blocked.title}》", blockReason = blocked.blockReason)
+    }
+    val waiting = visible.filter { it.state == DownloadTaskState.AWAITING_UPDATE }
+    if (waiting.isNotEmpty()) {
+        val task = waiting.singleOrNull() ?: return DownloadSummary("有 ${waiting.size} 部作品待确认")
+        val work = task.title.takeIf { it.isNotBlank() }?.let { "《$it》" } ?: "该作品"
+        return DownloadSummary("下载$work${task.message ?: "有更新待确认"}", reviewWorkId = task.workId)
     }
     val interrupted = visible.firstOrNull {
         it.state == DownloadTaskState.PAUSED_BY_USER ||

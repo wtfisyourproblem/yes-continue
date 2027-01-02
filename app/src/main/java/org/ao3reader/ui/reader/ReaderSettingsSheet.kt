@@ -218,7 +218,7 @@ internal fun ReaderSettingsSheet(
                             options = chineseFonts,
                             selected = selectedChinese,
                             optionLabel = { it.label },
-                            columns = if (chineseFonts.size <= 4) 2 else 3,
+                            columns = chineseFonts.size.coerceIn(1, 3),
                             onSelect = { onChange(settings.copy(chineseFont = chineseFonts[it])) },
                         )
                         val selectedEnglish = englishFonts.indexOf(settings.englishFont).takeIf { it >= 0 } ?: 0

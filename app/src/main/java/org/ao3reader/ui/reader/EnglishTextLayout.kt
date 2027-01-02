@@ -145,11 +145,17 @@ internal class EnglishTextLayout(
         for (index in lo..hi) {
             val line = lines[index]
             for (run in line.runs) {
-                val display = run.displayOverride
-                if (display == null) {
-                    painter.draw(text, run.start, run.end, run.x, line.baseline.toFloat(), offsetBase + run.start)
-                } else {
-                    painter.draw(display, 0, display.length, run.x, line.baseline.toFloat(), offsetBase + run.start)
+                val saved = if (run.scaleX != 1f) canvas.save() else null
+                try {
+                    if (saved != null) canvas.scale(run.scaleX, 1f, run.x, 0f)
+                    val display = run.displayOverride
+                    if (display == null) {
+                        painter.draw(text, run.start, run.end, run.x, line.baseline.toFloat(), offsetBase + run.start)
+                    } else {
+                        painter.draw(display, 0, display.length, run.x, line.baseline.toFloat(), offsetBase + run.start)
+                    }
+                } finally {
+                    if (saved != null) canvas.restoreToCount(saved)
                 }
             }
             if (line.generatedHyphenAt >= 0) {

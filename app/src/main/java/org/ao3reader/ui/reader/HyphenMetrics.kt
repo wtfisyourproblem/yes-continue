@@ -1,8 +1,9 @@
 package org.ao3reader.ui.reader
 
 import android.graphics.Rect
+import org.ao3reader.core.model.inkPadding as sharedInkPadding
 
-internal fun inkPadding(fontPx: Float): Float = 1f + fontPx * INK_BUDGET_RATIO / 2f
+internal fun inkPadding(fontPx: Float): Float = sharedInkPadding(fontPx)
 
 internal data class HyphenMetrics(
     val advance: Float,

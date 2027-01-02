@@ -425,96 +425,233 @@ internal object ReaderTextComposer {
             addBlock(start, builder.length, decision, kind, alignment, paragraphId, preformatted, softBreaks)
         }
 
-        fun appendMutedParagraphs(
+        fun appendSectionParagraphs(
             paragraphs: List<String>,
-            color: Int,
-            translatedColor: Int,
             translations: List<String?> = emptyList(),
             keyPrefix: String,
             noteLinks: List<List<LinkFormat>> = emptyList(),
+            sectionFormats: List<org.ao3reader.core.model.ParagraphFormat> = emptyList(),
             paragraphIdBase: Int = LangBlock.NO_PARAGRAPH,
         ) {
+            val hasMatchingFormats = sectionFormats.size == paragraphs.size
             paragraphs.forEachIndexed { index, paragraph ->
                 val paragraphId = if (paragraphIdBase == LangBlock.NO_PARAGRAPH) LangBlock.NO_PARAGRAPH else paragraphIdBase - index
                 val translated = translations.getOrNull(index)
                 val replace = source.translationEnabled &&
                     source.translationDisplay == TranslationDisplayMode.REPLACE &&
                     !translated.isNullOrBlank()
-                val text = if (replace) translated.trim() else paragraph.trim()
-                if (text.isEmpty()) return@forEachIndexed
+                val rawText = paragraph.trim()
+                if (rawText.isEmpty() && (!replace || translated.isNullOrBlank())) return@forEachIndexed
+                // 注释里的图片占位段：与正文同款 ImageBlockSpan，映射 key 用 section 负数编码。
+                if (rawText.isImageParagraph()) {
+                    val image = source.images[sectionImageKey(keyPrefix, index)] ?: ChapterImage(null, 0, 0)
+                    val box = imageBlockSize(image, contentWidth, contentHeight)
+                    if (box.clamped) imageClamped = true
+                    val targetWidth = box.width
+                    val targetHeight = box.height
+                    if (image.path != null && ReaderImageCache.peek(image.path, targetWidth) == null) {
+                        pendingImages += ImageRequest(image.path, targetWidth)
+                    }
+                    val imgStart = builder.length
+                    builder.append(IMAGE_PLACEHOLDER)
+                    val blockSpan = ImageBlockSpan(image.path, targetWidth, targetHeight, contentWidth)
+                    builder.setSpan(blockSpan, imgStart, builder.length, SPAN_FLAGS)
+                    imageSlots += ImageSlot(imgStart, builder.length, blockSpan)
+                    objects += LayoutObject(
+                        range = LayoutRange(imgStart, builder.length),
+                        advance = targetWidth.toFloat(),
+                        ascent = targetHeight.toFloat(),
+                        descent = 0f,
+                    )
+                    bodies += rawText
+                    rendered += rawText
+                    paragraphLinks.add(emptyList())
+                    contentSpans += ReaderContentSpan("${chapter.index}:$keyPrefix:$index", imgStart, imgStart + 1)
+                    originalRanges += imgStart..imgStart
+                    ranges += imgStart..builder.length
+                    builder.append("\n\n")
+                    addBlock(
+                        imgStart, builder.length, workDecision,
+                        BlockKind.Body, ReaderBlockAlign.DEFAULT, paragraphId,
+                    )
+                    return@forEachIndexed
+                }
+                val format = if (hasMatchingFormats) sectionFormats.getOrNull(index) else null
+                val preserved = if (source.preserveStyles) format else null
+                val alignment = if (source.preserveStyles && hasMatchingFormats) {
+                    format?.alignment ?: ReaderBlockAlign.DEFAULT
+                } else {
+                    ReaderBlockAlign.DEFAULT
+                }
+                val kind = when (preserved?.headingLevel) {
+                    1 -> BlockKind.Heading1; 2 -> BlockKind.Heading2; 3 -> BlockKind.Heading3
+                    4 -> BlockKind.Heading4; 5 -> BlockKind.Heading5; 6 -> BlockKind.Heading6
+                    else -> BlockKind.Body
+                }
+                val preformatted = format?.preformatted == true
+                val indentFirstLine = shouldIndentFirstLine(kind, alignment, preformatted)
+
+                if (replace) {
+                    val start = builder.length
+                    val replacedText = translated!!.trim()
+                    if (indentFirstLine) markParagraphIndent(builder, builder.length)
+                    val textStart = builder.length
+                    builder.append(replacedText)
+                    if (indentFirstLine) {
+                        markSoftBreaks(builder, textStart, replacedText, null, source.indentPolicy.softBreakContinuation)
+                    }
+                    contentSpans += ReaderContentSpan(
+                        "${chapter.index}:$keyPrefix:$index",
+                        textStart,
+                        builder.length,
+                        true,
+                        rawText.length,
+                    )
+                    val fontScale = if (kind.headingLike) ReaderType.scaleOf(kind) else ReaderType.MUTED
+                    val baseRole = ColorRole.Explicit
+                    val color = if (kind.headingLike) normalColor else mutedColor
+                    val weight = if (kind.headingLike) Weight.Bold else Weight.SemiBold
+                    val replacedFont = fontFor(targetDecision, kind)
+                    val run = StyleRun(
+                        start, builder.length, fontScale, weight, color,
+                        role = baseRole, font = replacedFont,
+                    )
+                    styles += run
+                    builder.setSpan(runSpan(run), start, builder.length, SPAN_FLAGS)
+                    builder.append("\n\n")
+                    addBlock(
+                        start, builder.length,
+                        targetDecision,
+                        kind, alignment, paragraphId,
+                        preformatted = preformatted,
+                        softBreaks = softBreakOffsets(replacedText, textStart, null),
+                        indentFirstLine = indentFirstLine,
+                    )
+                    return@forEachIndexed
+                }
+
                 val start = builder.length
-                val indentFirstLine = shouldIndentFirstLine(BlockKind.Body, ReaderBlockAlign.DEFAULT, false)
                 if (indentFirstLine) markParagraphIndent(builder, builder.length)
                 val sourceStart = builder.length
-                builder.append(text)
-                markSoftBreaks(builder, sourceStart, text, null, source.indentPolicy.softBreakContinuation)
-                val end = builder.length
-                contentSpans += ReaderContentSpan("${chapter.index}:$keyPrefix:$index", sourceStart, end, replace, if (replace) paragraph.trim().length else null)
-                builder.setSpan(ForegroundColorSpan(color), start, end, SPAN_FLAGS)
-                builder.setSpan(RelativeSizeSpan(ReaderType.MUTED), start, end, SPAN_FLAGS)
-                builder.setSpan(SemiBoldSpan(), start, end, SPAN_FLAGS)
-                val sourceOrTranslationDecision =
-                    if (replace) targetDecision else workDecision
-                val blockFont = fontFor(sourceOrTranslationDecision, BlockKind.Body)
-                applyBodyFont(start, end, blockFont)
-                styles += StyleRun(
-                    start, end, ReaderType.MUTED, Weight.SemiBold, color, font = blockFont,
-                )
-                if (!replace) {
-                    noteLinks.getOrNull(index).orEmpty().forEach { link ->
-                        val a = link.start.coerceIn(0, text.length)
-                        val b = link.end.coerceIn(a, text.length)
-                        if (b > a && text.substring(a, b).isNotBlank()) {
-                            val from = sourceStart + a
-                            val to = sourceStart + b
-                            links += ResolvedLink(from, to, link.target, link.kind)
-                            markLink(from, to)
-                        }
+                builder.append(rawText)
+                contentSpans += ReaderContentSpan("${chapter.index}:$keyPrefix:$index", sourceStart, builder.length)
+                val rawLinks = format?.links?.takeIf { it.isNotEmpty() } ?: noteLinks.getOrNull(index).orEmpty()
+                rawLinks.forEach { link ->
+                    val a = link.start.coerceIn(0, rawText.length)
+                    val b = link.end.coerceIn(a, rawText.length)
+                    if (b > a && rawText.substring(a, b).isNotBlank()) {
+                        val from = sourceStart + a
+                        val to = sourceStart + b
+                        links += ResolvedLink(from, to, link.target, link.kind)
+                        markLink(from, to)
                     }
                 }
+                val fontScale = if (kind.headingLike) ReaderType.scaleOf(kind) else ReaderType.MUTED
+                val baseRole = ColorRole.Explicit
+                val baseColor = if (kind.headingLike) normalColor else mutedColor
+                val baseFallback = baseColor
+                val sourceFont = fontFor(workDecision, kind)
+                val inline = preserved?.runs.orEmpty()
+                    .filter { it.start >= 0 && it.end <= rawText.length && it.end > it.start }
+                var cursor = 0
+                fun style(
+                    a: Int,
+                    b: Int,
+                    scale: Float,
+                    weight: Weight,
+                    color: Int,
+                    italic: Boolean = false,
+                    role: ColorRole = ColorRole.Body,
+                ) {
+                    if (a >= b) return
+                    val run = StyleRun(
+                        sourceStart + a, sourceStart + b, scale, weight, color, italic, role,
+                        font = sourceFont,
+                    )
+                    styles += run
+                    builder.setSpan(runSpan(run), run.start, run.end, SPAN_FLAGS)
+                }
+                for (r in inline) {
+                    if (r.start < cursor) continue
+                    style(
+                        cursor, r.start, fontScale,
+                        if (kind.headingLike) Weight.Bold else Weight.SemiBold,
+                        baseColor, role = baseRole,
+                    )
+                    val authorColor = r.color
+                    val resolved = readableSourceColor(authorColor, baseFallback)
+                    val explicit = authorColor != null && resolved == authorColor
+                    style(
+                        r.start, r.end, (fontScale * r.scale).coerceIn(.5f, 3f),
+                        if (r.bold || kind.headingLike) Weight.Bold else Weight.SemiBold,
+                        if (explicit) resolved else baseColor, r.italic,
+                        role = if (explicit) ColorRole.Explicit else baseRole,
+                    )
+                    cursor = r.end
+                }
+                style(
+                    cursor, rawText.length, fontScale,
+                    if (kind.headingLike) Weight.Bold else Weight.SemiBold,
+                    baseColor, role = baseRole,
+                )
+                if (indentFirstLine) {
+                    markSoftBreaks(builder, sourceStart, rawText, format?.softBreaks, source.indentPolicy.softBreakContinuation)
+                }
+                val sourceSoftBreaks = softBreakOffsets(rawText, sourceStart, format?.softBreaks)
                 builder.append("\n\n")
                 addBlock(
                     start, builder.length,
-                    sourceOrTranslationDecision,
-                    BlockKind.Body, ReaderBlockAlign.DEFAULT, paragraphId,
-                    softBreaks = softBreakOffsets(text, sourceStart, null),
+                    workDecision,
+                    kind, alignment, paragraphId,
+                    preformatted = preformatted,
+                    softBreaks = sourceSoftBreaks,
                     indentFirstLine = indentFirstLine,
                 )
 
-                if (source.translationEnabled && !replace && !translated.isNullOrBlank()) {
+                if (source.translationEnabled && !translated.isNullOrBlank()) {
                     val translatedStart = builder.length
+                    val translatedText = translated.trim()
                     if (indentFirstLine) markParagraphIndent(builder, builder.length)
                     val translatedTextStart = builder.length
-                    builder.append(translated.trim())
-                    markSoftBreaks(builder, translatedTextStart, translated.trim(), null, source.indentPolicy.softBreakContinuation)
-                    val translatedEnd = builder.length
-                    contentSpans += ReaderContentSpan("${chapter.index}:$keyPrefix:$index", translatedTextStart, translatedEnd, true)
-                    builder.setSpan(RoleColorSpan(palette, ColorRole.Translation), translatedStart, translatedEnd, SPAN_FLAGS)
-                    builder.setSpan(
-                        RelativeSizeSpan(ReaderType.MUTED),
-                        translatedStart,
-                        translatedEnd,
-                        SPAN_FLAGS,
+                    builder.append(translatedText)
+                    if (indentFirstLine) {
+                        markSoftBreaks(builder, translatedTextStart, translatedText, null, source.indentPolicy.softBreakContinuation)
+                    }
+                    contentSpans += ReaderContentSpan(
+                        "${chapter.index}:$keyPrefix:$index",
+                        translatedTextStart,
+                        builder.length,
+                        true,
                     )
-                    builder.setSpan(SemiBoldSpan(), translatedStart, translatedEnd, SPAN_FLAGS)
-                    val translatedDecision = targetDecision
-                    val translatedFont = fontFor(translatedDecision, BlockKind.Body)
-                    applyBodyFont(translatedStart, translatedEnd, translatedFont)
-                    styles += StyleRun(
-                        translatedStart,
-                        translatedEnd,
-                        ReaderType.MUTED,
-                        Weight.SemiBold,
-                        0,
-                        role = ColorRole.Translation,
-                        font = translatedFont,
-                    )
+                    builder.setSpan(RoleColorSpan(palette, ColorRole.Translation), translatedStart, builder.length, SPAN_FLAGS)
+                    val translatedFont = fontFor(targetDecision, kind)
+                    if (kind.headingLike) {
+                        val translationRun = StyleRun(
+                            translatedStart, builder.length, fontScale, Weight.Bold, 0,
+                            role = ColorRole.Translation, font = translatedFont,
+                        )
+                        styles += translationRun
+                        builder.setSpan(runSpan(translationRun), translatedStart, builder.length, SPAN_FLAGS)
+                    } else {
+                        builder.setSpan(SemiBoldSpan(), translatedStart, builder.length, SPAN_FLAGS)
+                        applyBodyFont(translatedStart, builder.length, translatedFont)
+                        styles += StyleRun(
+                            translatedStart,
+                            builder.length,
+                            ReaderType.MUTED,
+                            Weight.SemiBold,
+                            0,
+                            role = ColorRole.Translation,
+                            font = translatedFont,
+                        )
+                    }
                     builder.append("\n\n")
                     addBlock(
                         translatedStart, builder.length,
-                        translatedDecision,
-                        BlockKind.Body, ReaderBlockAlign.DEFAULT, paragraphId,
-                        softBreaks = softBreakOffsets(translated.trim(), translatedTextStart, null),
+                        targetDecision,
+                        kind, alignment, paragraphId,
+                        preformatted = preformatted,
+                        softBreaks = softBreakOffsets(translatedText, translatedTextStart, null),
                         indentFirstLine = indentFirstLine,
                     )
                 }
@@ -570,15 +707,14 @@ internal object ReaderTextComposer {
             val labelStart = builder.length
             appendHeading(label, BlockKind.SectionLabel)
             block(labelStart, label, BlockKind.SectionLabel, decision = generatedDecision(label))
-            appendMutedParagraphs(
+            appendSectionParagraphs(
                 chapter.summaryParagraphs,
-                mutedColor,
-                translatedColor,
                 chapter.summaryParagraphs.indices.map {
                     source.translations["${chapter.index}:summary:$it"]?.text
                 },
                 keyPrefix = "summary",
                 noteLinks = chapter.summaryLinks,
+                sectionFormats = chapter.summaryFormatting,
                 paragraphIdBase = -10_000,
             )
         }
@@ -587,15 +723,14 @@ internal object ReaderTextComposer {
             val labelStart = builder.length
             appendHeading(label, BlockKind.SectionLabel)
             block(labelStart, label, BlockKind.SectionLabel, decision = generatedDecision(label))
-            appendMutedParagraphs(
+            appendSectionParagraphs(
                 chapter.notesParagraphs,
-                mutedColor,
-                translatedColor,
                 chapter.notesParagraphs.indices.map {
                     source.translations["${chapter.index}:note:$it"]?.text
                 },
                 keyPrefix = "note",
                 noteLinks = chapter.noteLinks,
+                sectionFormats = chapter.noteFormatting,
                 paragraphIdBase = -20_000,
             )
         }
@@ -867,15 +1002,14 @@ internal object ReaderTextComposer {
             val labelStart = builder.length
             appendHeading(label, BlockKind.SectionLabel)
             block(labelStart, label, BlockKind.SectionLabel, decision = generatedDecision(label))
-            appendMutedParagraphs(
+            appendSectionParagraphs(
                 chapter.endNotesParagraphs,
-                mutedColor,
-                translatedColor,
                 chapter.endNotesParagraphs.indices.map {
                     source.translations["${chapter.index}:endnote:$it"]?.text
                 },
                 keyPrefix = "endnote",
                 noteLinks = chapter.endNoteLinks,
+                sectionFormats = chapter.endNoteFormatting,
                 paragraphIdBase = -30_000,
             )
         }
@@ -884,15 +1018,14 @@ internal object ReaderTextComposer {
             val labelStart = builder.length
             appendHeading(label, BlockKind.NoteHeading)
             block(labelStart, label, BlockKind.NoteHeading, decision = generatedDecision(label))
-            appendMutedParagraphs(
+            appendSectionParagraphs(
                 chapter.afterwordParagraphs,
-                mutedColor,
-                translatedColor,
                 chapter.afterwordParagraphs.indices.map {
                     source.translations["${chapter.index}:afterword:$it"]?.text
                 },
                 keyPrefix = "afterword",
                 noteLinks = chapter.afterwordLinks,
+                sectionFormats = chapter.afterwordFormatting,
                 paragraphIdBase = -40_000,
             )
         }

@@ -115,6 +115,18 @@ internal fun RetainedReaderOverlay(
             .getOrDefault(emptyList())
         var ord = 0
         val map = LinkedHashMap<Int, ChapterImage>()
+        // 与解析端一致的视觉流顺序：摘要 → 注释 → 正文 → 章末注 → 后记。
+        fun scanSection(paragraphList: List<String>, key: (Int) -> Int) {
+            paragraphList.forEachIndexed { index, paragraph ->
+                if (!paragraph.isImageParagraph()) return@forEachIndexed
+                rows.getOrNull(ord)?.let { row ->
+                    map[key(index)] = ChapterImage(row.localPath, row.width, row.height)
+                }
+                ord++
+            }
+        }
+        scanSection(readerChapter.summaryParagraphs) { sectionImageKey("summary", it) }
+        scanSection(readerChapter.notesParagraphs) { sectionImageKey("note", it) }
         readerChapter.paragraphs.forEachIndexed { index, paragraph ->
             if (paragraph.isImageParagraph()) {
                 rows.getOrNull(ord)?.let { row ->
@@ -123,6 +135,8 @@ internal fun RetainedReaderOverlay(
                 ord++
             }
         }
+        scanSection(readerChapter.endNotesParagraphs) { sectionImageKey("endnote", it) }
+        scanSection(readerChapter.afterwordParagraphs) { sectionImageKey("afterword", it) }
         images = map
     }
 
@@ -316,5 +330,9 @@ private fun RetainedChapter.toReaderChapter(): Chapter {
         summaryLinks = decoded.summaryLinks,
         afterword = afterword,
         afterwordLinks = decoded.afterwordLinks,
+        noteFormatting = decoded.noteFormatting,
+        endNoteFormatting = decoded.endNoteFormatting,
+        summaryFormatting = decoded.summaryFormatting,
+        afterwordFormatting = decoded.afterwordFormatting,
     )
 }

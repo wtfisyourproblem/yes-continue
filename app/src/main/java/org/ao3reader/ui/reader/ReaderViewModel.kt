@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import org.ao3reader.core.data.online.OnlineChallenge
+import org.ao3reader.core.data.repository.DownloadFailureAction
 import org.ao3reader.core.data.repository.LibraryRepository
 import org.ao3reader.core.data.repository.NoteCenterRepository
 import org.ao3reader.core.data.repository.OnlineRepository
@@ -351,6 +352,11 @@ class ReaderViewModel(
         store.update { it.copy(retainedReader = null) }
     }
 
+    /** 仅关闭更新核对弹窗，不执行暂缓或移除任务。 */
+    fun closeUpdateReview() {
+        store.update { it.copy(updateReview = null) }
+    }
+
     fun reviewDownload(confirm: Boolean) {
         val check = _state.updateReview ?: return
         store.update { it.copy(updateReview = null) }
@@ -446,10 +452,16 @@ class ReaderViewModel(
                 } else if (entry.awaitingUpdate) {
                     val latest = runCatching { online.latestUpdateCheck(workId) }.getOrNull()
                         ?.takeIf { it.confirmKey != null && it.errorKind == null }
-                    store.update { it.copy(updateBusy = false, updateReview = latest) }
+                    store.update {
+                        it.copy(
+                            updateBusy = false,
+                            updateReview = latest?.takeIf { check -> check.diff?.downloadTitleIssues.isNullOrEmpty() },
+                        )
+                    }
                     if (latest == null) notice(UiNotice("更新信息已变化，请到作品详情重新核对。"))
-                } else if (entry.paused) {
+                } else if (entry.failed) {
                     store.update { it.copy(updateBusy = false) }
+                    val canRetry = entry.failureAction == DownloadFailureAction.RETRY
                     notice(
                         UiNotice(
                             text = if (entry.update) {
@@ -457,11 +469,14 @@ class ReaderViewModel(
                             } else {
                                 "下载失败：" + (entry.message ?: "请稍后重试。")
                             },
-                            actionLabel = "重试",
-                            needsNotificationPermission = true,
-                            onAction = { redownloadUpdate() },
+                            actionLabel = if (canRetry) "重试" else null,
+                            long = !canRetry,
+                            needsNotificationPermission = canRetry,
+                            onAction = if (canRetry) ({ redownloadUpdate() }) else null,
                         ),
                     )
+                } else if (entry.paused) {
+                    store.update { it.copy(updateBusy = false) }
                 }
             }
         }

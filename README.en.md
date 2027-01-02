@@ -1,20 +1,21 @@
 <div align="center">
 
-<img src="docs/images/banner.png" alt="Yes, Continue — Unofficial AO3 Reader for Android" width="100%" />
+<img src="docs/images/banner.png" alt="Yes, Continue — Unofficial AO3 Reader for Android & iOS" width="100%" />
 
 <br />
 
 # Yes, Continue · AO3 Reader
 
-**An unofficial AO3 reader for Android**
+**An unofficial AO3 reader for Android & iOS**
 
 Search, save, read, and sync Archive of Our Own works (Marked for Later, Subscriptions, comments, downloads, and Kudos) alongside local multi-format book imports—with inline bilingual translation, an offline English–Chinese dictionary, highlights & notes, reading statistics, and e-ink support.
 
 <p>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-7A1628.svg?style=flat-square" alt="License: GPL-3.0" /></a>
-  <img src="https://img.shields.io/badge/platform-Android%208.0%2B-3D7A52.svg?style=flat-square" alt="Platform: Android 8.0+" />
-  <img src="https://img.shields.io/badge/minSdk-26-5C534E.svg?style=flat-square" alt="minSdk 26" />
   <a href="docs/FEATURES.md"><img src="https://img.shields.io/badge/docs-Features-8C6239.svg?style=flat-square" alt="Features" /></a>
+</p>
+
+<p><strong>Platforms</strong>: Android 8.0+ &nbsp;·&nbsp; iOS 15.0+
 </p>
 
 <p>
@@ -25,7 +26,22 @@ Search, save, read, and sync Archive of Our Own works (Marked for Later, Subscri
 
 ---
 
-> **Note**: This is an independent, **unofficial** AO3 reader for Android (displayed as **Yes, Continue** on your launcher). It is not affiliated with OTW or Archive of Our Own.
+> **Note**: This is an independent, **unofficial** AO3 reader for Android & iOS (displayed as **Yes, Continue** on your home screen). It is not affiliated with OTW or Archive of Our Own.
+
+## v2.0 Release: Now Available on iOS
+
+**What's New:**
+
+- **Rich text & multimedia in notes**: Summaries, pre-chapter notes, post-chapter notes, and end notes now support full paragraph layout, inline images, hyperlinks, and audio playback.
+- **Download review & force replace**: When a downloaded work fails to match the previously fetched online table of contents, a prompt lets you review the mismatch and decide whether to force-replace it.
+- **Improved English typography & display**: Updated line-breaking and hyphenation rules with a cap on maximum word spacing.
+- **Enhanced MOBI parsing**: Added inline image parsing alongside hyperlinks and other rich-text formatting.
+- **Better bottom snackbar entry**: Failure notices now provide a direct entry to inspect the specific failure reason.
+- **Visual & UI polish**: Refined parts of the UI layout and icon display.
+
+> If you previously installed v1.0, please update to v2.0 to fix download failures on certain works and English typography issues. Further updates are unlikely going forward.
+>
+> **Visual User Guide**: [View / Download PDF Guide (Chinese)](docs/yes-continue-guide.pdf)
 
 ## Why Yes, Continue
 
@@ -84,7 +100,7 @@ Search, save, read, and sync Archive of Our Own works (Marked for Later, Subscri
 
 ### 6. E-Ink Adaptation & Privacy
 - **E-ink screen optimisation**: Automatically detects common e-ink devices for high-contrast, low-animation reading, and offers a manual **Settings → E-ink interface** toggle (`Auto` / `Always on` / `Off`) to add animation-free previous/next screen buttons to long non-reader pages.
-- **Local-first privacy**: Reading positions, notes, and statistics remain on-device with Android cloud backup disabled. AO3 session cookies and LLM API keys are encrypted via Android Keystore AES-GCM, and plaintext passwords are never stored.
+- **Local-first privacy**: Reading positions, notes, and statistics remain on-device (with Android cloud backup disabled). AO3 session cookies and LLM API keys are encrypted via Android Keystore AES-GCM on Android and system Keychain on iOS, and plaintext passwords are never stored.
 
 See [docs/FEATURES.md](docs/FEATURES.md) for detailed behaviour and limits.
 
@@ -93,7 +109,9 @@ See [docs/FEATURES.md](docs/FEATURES.md) for detailed behaviour and limits.
 ## Install & Quick Start
 
 ### Download
-Download the latest APK from the repository's [Releases](https://github.com/wtfisyourproblem/yes-continue/releases) page (**Android 8.0 / API 26+**).
+Download the latest release from the repository's [Releases](https://github.com/wtfisyourproblem/yes-continue/releases) page:
+- **Android**: Download and install the latest `APK` (**Android 8.0 / API 26+**).
+- **iOS**: Download the latest unsigned `IPA` (**iOS 15.0+**) and sideload it using a desktop signing tool.
 
 ### Quick Start
 1. **Configure site & account (optional)**: Open **Settings** to sign in to AO3 for syncing Subscriptions, Marked for Later, Kudos, and comments, or add a custom mirror under **AO3 Site**.
@@ -109,16 +127,40 @@ Download the latest APK from the repository's [Releases](https://github.com/wtfi
 | Item | Support |
 | --- | --- |
 | **Android** | Android 8.0 (API 26) or later on phones and tablets. Layout and online behaviour depend on screen size and system WebView. |
+| **iOS** | iOS 15.0 or later. Distributed as an unsigned IPA for desktop self-signing / sideloading. |
 | **E-ink recognition** | Vendor/model heuristic for Hanvon, Onyx / BOOX, Boyue / Likebook, Dasung, Kobo, Tolino, PocketBook, Meebook, Moaan, Supernote, and reMarkable (detection list, not an individually tested list; no vendor-specific refresh API is used). |
 | **Manual e-ink UI** | Settings → E-ink interface: `Auto` / `Always on` / `Off`. Page buttons can be enabled on any device. |
 | **Local files** | `EPUB`, `MOBI7 / PalmDOC`, `HTML / HTM`, and `PDF` up to `128 MiB` per file. PDFs must permit text extraction and have at most `5,000` pages (no OCR). `TXT`, `AZW`, and `AZW3` are unsupported; convert `HUFF/CDIC` and `KF8` files to `EPUB` first. |
 
 ## Known Limitations
 
+- Giving Kudos and posting comments require signing in to an AO3 account; signed-out users can still browse comments read-only.
 - Recommendation settings allow up to 20 personal preference groups and optional use of reading history. These settings stay on the device.
+- In page-turning mode, dragging a text selection backward across a previous page (to the left) may leave the selection menu stuck on the ending page and unreachable; selecting backward across pages is not recommended.
+- Downloads compare the table of contents before and after parsing. Formatting differences in chapter titles, numbering, or word counts (e.g., notes included during parsing) may trigger a manual review prompt—confirming update from the downloaded version generally resolves it without issue.
 - AO3 markup or Cloudflare challenges can break online features; the app never bypasses verification.
 - MOBI support focuses on MOBI7 / PalmDOC; convert HUFF/CDIC and KF8/AZW3-only files to EPUB first.
 - E-ink detection is a vendor/model heuristic; the reader still follows it, while the UI outside the reader can be forced via Settings → E-ink interface (auto / always on / off).
+
+## FAQ
+
+**Q: Is HarmonyOS supported?**  
+A: The author does not own a HarmonyOS device. Friends tested it and confirmed it can be installed and used, though bugs may still occur. If you hit a severe issue affecting usability, please open an Issue or reach out to the author.
+
+**Q: Is this a web scraper, and how does it differ from one?**  
+A: While HTML parsing is commonly used by scrapers for bulk crawling, this app never performs unconditional batch or concurrent background scraping, nor does it have any cloud server to store parsed data. Every request to AO3 is triggered directly by the user's real-time action, all data stays strictly on-device without redistribution, the app respects AO3's robots rules and requires users to complete manual verification challenges themselves, and built-in throttling and rate limiting keep requests low-frequency and on-demand. Rating or bulk data-export features will never be added. **This app is solely a reading-experience framework and has no server-side storage capability.**
+
+**Q: How is user data and privacy handled?**  
+A: Login sessions and reading data are stored locally on your device—nothing is sent to the developer or any other user's server. Locked or deleted works cannot be viewed unless previously cached or downloaded locally, and archive-locked works remain inaccessible when signed out.
+
+**Q: Will the project continue to receive updates?**  
+A: No new features or UI changes are planned unless the author encounters a bug that breaks reading across all works. (In practice, further updates are unlikely; after three months of testing and final-release verification, known edge cases can be resolved manually by the user.)
+
+**Q: Does the recommendation feature involve any hidden feed algorithm or third-party promotion?**  
+A: Not at all. Recommendations rely solely on the preferences you configure and your local reading history—weighting tags by reading duration and actions, searching AO3 directly in priority order, and returning works ranked by tag match count. There is no third party involved, only you and the AO3 server.
+
+**Q: Do comments, Kudos, Marked for Later, and Subscriptions sent from the app sync with AO3?**  
+A: Yes—the app performs the requested actions directly on AO3 on your behalf. However, network glitches or HTML parsing quirks could theoretically cause a nested comment reply to target the wrong parent comment (not observed during testing, though not completely ruled out).
 
 ---
 
@@ -140,6 +182,6 @@ Module names, package names and class names in this repository are our own; they
 
 ## License
 
-[GPL-3.0](LICENSE). If you distribute an APK containing the ported code, you must comply with GPL-3.0 and provide the corresponding source.
+[GPL-3.0](LICENSE). If you distribute an APK or IPA containing the ported code, you must comply with GPL-3.0 and provide the corresponding source.
 
 AO3 stands for Archive of Our Own. This project is not affiliated with OTW / AO3; please respect AO3's Terms of Service and the rights of work authors.

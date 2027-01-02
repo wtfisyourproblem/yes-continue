@@ -49,16 +49,22 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
+import org.ao3reader.core.data.repository.DownloadFailureAction
 import org.ao3reader.core.model.EinkUiSettings
 import org.ao3reader.core.model.HighlightAnchorLayer
 import org.ao3reader.core.model.ImportResult
+import org.ao3reader.core.model.UpdateApproval
+import org.ao3reader.core.model.UpdateCheck
 import org.ao3reader.core.parsing.BookParserRegistry
 import org.ao3reader.core.parsing.PdfBookParser
-import kotlinx.coroutines.ensureActive
 import org.ao3reader.ui.common.AppDialog
 import org.ao3reader.ui.common.BottomObstructionRegistry
 import org.ao3reader.ui.common.DialogText
@@ -72,7 +78,11 @@ import org.ao3reader.ui.common.StatusBarCenter
 import org.ao3reader.ui.common.StatusBarEntry
 import org.ao3reader.ui.common.StatusBarHost
 import org.ao3reader.ui.common.StatusBarSlot
+import org.ao3reader.ui.common.StatusReviewDialog
+import org.ao3reader.ui.common.StatusReviewSection
+import org.ao3reader.ui.common.StatusReviewState
 import org.ao3reader.ui.common.UiNotice
+import org.ao3reader.ui.common.UpdateConfirmDialog
 import org.ao3reader.ui.common.rememberNotificationGate
 import org.ao3reader.ui.common.resolveEinkUiEnabled
 import org.ao3reader.ui.detail.DetailScreen
@@ -101,7 +111,11 @@ private val tabs = listOf(
 private const val TagNavDebounceMs = 300L
 
 @Composable
-fun AppRoot(container: AppContainer) {
+fun AppRoot(
+    container: AppContainer,
+    incomingUris: StateFlow<List<Uri>> = MutableStateFlow(emptyList()),
+    onConsumeIncomingUris: () -> List<Uri> = { emptyList() },
+) {
     val nav = rememberNavController()
     val scope = rememberCoroutineScope()
     val statusBar = remember { StatusBarCenter(scope) }
@@ -200,11 +214,10 @@ fun AppRoot(container: AppContainer) {
             .map { it.workId }
             .toSet()
     }
-    var failureCoveredWorkId by remember { mutableStateOf<Long?>(null) }
+    var failureNotifiedWorkId by remember { mutableStateOf<Long?>(null) }
     val summary = org.ao3reader.ui.download.downloadSummary(
         tasks = downloadTasks,
         queue = batchCache,
-        ignoredFailedWorkIds = failureCoveredWorkId?.let { setOf(it) }.orEmpty(),
         reconciled = downloadsReconciled,
         activeWorkIds = activeDownloadIds,
         includePaused = false,
@@ -219,6 +232,8 @@ fun AppRoot(container: AppContainer) {
             }
         }
     }
+    var downloadReview by remember { mutableStateOf<UpdateCheck?>(null) }
+    var failureReview by remember { mutableStateOf<StatusReviewState?>(null) }
     val downloadKey = when {
         summary?.running == true || summary?.paused == true ->
             "tasks:" + downloadTasks.filter { it.state == org.ao3reader.core.data.db.DownloadTaskState.RUNNING || it.state == org.ao3reader.core.data.db.DownloadTaskState.QUEUED }
@@ -226,7 +241,7 @@ fun AppRoot(container: AppContainer) {
         summary != null -> "task:" + downloadTasks.joinToString(",") { "${it.workId}:${it.state}" }
         else -> null
     }
-    LaunchedEffect(summary?.text, downloadKey, route) {
+    LaunchedEffect(summary, downloadKey, route) {
         val current = summary
         val key = downloadKey
         if (current == null || key == null) {
@@ -237,8 +252,16 @@ fun AppRoot(container: AppContainer) {
                     id = "download:$key",
                     slot = StatusBarSlot.DOWNLOAD,
                     text = current.text,
+                    maxLines = if (current.running || current.reviewWorkId != null) 2 else 1,
                     action = StatusBarAction("查看") {
-                        if (route != "downloads") nav.navigate("downloads")
+                        val id = current.reviewWorkId
+                        if (id == null) {
+                            if (route != "downloads") nav.navigate("downloads")
+                        } else scope.launch {
+                            val check = runCatching { container.online.latestUpdateCheck(id) }.getOrNull()
+                            if (check?.needsConfirmation == true) downloadReview = check
+                            else notify(check?.errorMessage ?: "更新信息已变化，请到下载任务重新核对。")
+                        }
                     },
                     closeDescription = "收起下载任务提示",
                 ),
@@ -254,20 +277,92 @@ fun AppRoot(container: AppContainer) {
             val text = item.message ?: return@forEach
             if (item.messageSeq > (seenSyncSeq[item.workId] ?: 0L)) {
                 seenSyncSeq[item.workId] = item.messageSeq
-                if (batch?.running == true && item.workId in batchIds) return@forEach
+                // 待确认任务由常驻条展示，保留提示供任务落库和重新打开。
+                if (item.awaitingUpdate || (batch?.running == true && item.workId in batchIds)) return@forEach
                 if (item.failed) {
-                    failureCoveredWorkId = item.workId
+                    failureNotifiedWorkId = item.workId
+                    val action = when (item.failureAction) {
+                        DownloadFailureAction.RETRY -> StatusBarAction("重试") {
+                            runLongTask {
+                                container.online.startDownload(item.workId, update = item.update)
+                            }
+                        }
+                        DownloadFailureAction.REVIEW -> StatusBarAction("查看") {
+                            val showForceConfirm = {
+                                failureReview = StatusReviewState(
+                                    title = "强制更新本地正文？",
+                                    sections = listOf(
+                                        StatusReviewSection(
+                                            title = "可能失效或错位的内容",
+                                            summary = "4 项风险",
+                                            lines = listOf(
+                                                "划线摘录与感想：文本仍会保留，但若章数或顺序变化，部分摘录可能无法再定位或跳转到错误段落。",
+                                                "阅读位置与书签：当前阅读进度和旧书签可能偏移；无法迁移时将重置到新版第一章。",
+                                                "已缓存的译文：章节内容被替换后，对应章节的本地译文缓存将失效，需重新翻译。",
+                                                "删减章节的正文：若远端删除了部分章节，本地旧正文会被移除（或转入保留章）。",
+                                            ),
+                                            risk = true,
+                                            initiallyExpanded = true,
+                                        ),
+                                        StatusReviewSection(
+                                            title = "本次拦截原因",
+                                            summary = "可查看",
+                                            lines = listOf(text),
+                                        ),
+                                        StatusReviewSection(
+                                            title = "仍然会保留的数据",
+                                            summary = "不受影响",
+                                            lines = listOf("作品仍在书库中，所有已写下的感想和摘录文本不会删除。"),
+                                        ),
+                                    ),
+                                    confirmLabel = "强制更新",
+                                    dismissLabel = "暂不更新",
+                                    confirmDanger = true,
+                                    requireAckText = "我已了解上述内容可能失效或错位，仍要用远端最新内容替换本地正文",
+                                    needsNotificationPermission = true,
+                                    onConfirm = {
+                                        runLongTask {
+                                            container.online.forceUpdateDownload(item.workId)
+                                        }
+                                    },
+                                )
+                            }
+                            failureReview = StatusReviewState(
+                                title = "更新已失效",
+                                sections = listOf(
+                                    StatusReviewSection(
+                                        title = "拦截原因",
+                                        summary = "未覆盖本地",
+                                        lines = listOf(text),
+                                        risk = true,
+                                        initiallyExpanded = true,
+                                    ),
+                                ),
+                                notices = listOf(
+                                    if (item.canForceUpdate) {
+                                        "推荐先「重新核对」，按最新目录重新匹配并确认。若确认远端版本可用、愿意自行承担错位风险，可选择强制更新。"
+                                    } else {
+                                        "当前错误无法安全覆盖本地正文，请先排查原因或重新核对。"
+                                    },
+                                ),
+                                confirmLabel = "重新核对",
+                                dismissLabel = "暂不处理",
+                                secondaryDangerLabel = if (item.canForceUpdate) "强制更新…" else null,
+                                onSecondaryDanger = if (item.canForceUpdate) showForceConfirm else null,
+                                onConfirm = {
+                                    if (route != "downloads") nav.navigate("downloads")
+                                },
+                            )
+                        }
+                        DownloadFailureAction.NONE -> null
+                    }
                     statusBar.show(
                         StatusBarEntry(
                             id = "failure:${item.workId}:${item.messageSeq}",
                             slot = StatusBarSlot.FAILURE,
                             text = text,
                             maxLines = 2,
-                            action = StatusBarAction("重试") {
-                                runLongTask {
-                                    container.online.startDownload(item.workId, update = item.update)
-                                }
-                            },
+                            action = action,
                             closeDescription = "关闭下载失败提示",
                         ),
                     )
@@ -280,17 +375,14 @@ fun AppRoot(container: AppContainer) {
     }
     LaunchedEffect(batchCache?.messageSeq) {
         val message = batchCache?.message ?: return@LaunchedEffect
-        notify(message)
+        if (batchCache?.awaitingConfirmation == 0 || batchCache?.total != 1) notify(message)
         container.online.clearBatchCache()
     }
 
-    LaunchedEffect(downloadTasks, failureCoveredWorkId) {
-        val covered = failureCoveredWorkId ?: return@LaunchedEffect
-        val stillFailed = downloadTasks.any {
-            it.workId == covered && it.state == org.ao3reader.core.data.db.DownloadTaskState.FAILED
-        }
-        if (!stillFailed) {
-            failureCoveredWorkId = null
+    LaunchedEffect(syncStates, failureNotifiedWorkId) {
+        val notified = failureNotifiedWorkId ?: return@LaunchedEffect
+        if (syncStates[notified]?.failed != true) {
+            failureNotifiedWorkId = null
             statusBar.clear(StatusBarSlot.FAILURE)
         }
     }
@@ -313,68 +405,106 @@ fun AppRoot(container: AppContainer) {
         }
     }
 
-    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isEmpty()) return@rememberLauncherForActivityResult
-        if (importingBatch) {
-            val running = importProgress
-            notify(
-                if (running != null) {
-                    "正在导入 ${running.done}/${running.total}，请等这一轮结束"
-                } else {
-                    "正在导入，请稍候"
-                },
-            )
-            return@rememberLauncherForActivityResult
-        }
-        importingBatch = true
-        importCancelled = false
-        importRound += 1
-        val round = importRound
-        scope.launch {
-            var ok = 0
-            var duplicates = 0
-            var okName: String? = null
-            val failures = mutableListOf<String>()
-            val conflicts = mutableListOf<ImportConflict>()
-            val names = withContext(Dispatchers.IO) { uris.map { displayName(context, it) } }
-            val labels = names.mapIndexed { index, name -> progressLabel(name, index) }
-            for ((index, uri) in uris.withIndex()) {
-                if (importCancelled) break
-                importProgress = ImportProgress(
-                    round = round,
-                    done = index + 1,
-                    total = uris.size,
-                    current = labels[index],
+    val startImportBatch: (List<Uri>) -> Unit = { uris ->
+        if (uris.isNotEmpty()) {
+            if (importingBatch) {
+                val running = importProgress
+                notify(
+                    if (running != null) {
+                        "正在导入 ${running.done}/${running.total}，请等这一轮结束"
+                    } else {
+                        "正在导入，请稍候"
+                    },
                 )
-                runCatching { importBook(context, container, uri, name = names[index]) }
-                    .onSuccess { outcome ->
-                        when (val result = outcome.result) {
-                            is ImportResult.Added, is ImportResult.Replaced -> {
-                                ok++
-                                okName = labels[index]
-                            }
-                            is ImportResult.Duplicate -> duplicates++
-                            is ImportResult.Conflict -> conflicts += ImportConflict(
+            } else {
+                importingBatch = true
+                importCancelled = false
+                importRound += 1
+                val round = importRound
+                scope.launch {
+                    var ok = 0
+                    var duplicates = 0
+                    var okName: String? = null
+                    val failures = mutableListOf<String>()
+                    val conflicts = mutableListOf<ImportConflict>()
+                    val metas = withContext(Dispatchers.IO) { uris.map { resolvePickedMeta(context, it) } }
+                    val names = metas.map { it.displayName }
+                    val labels = names.mapIndexed { index, name -> progressLabel(name, index) }
+                    for ((index, uri) in uris.withIndex()) {
+                        if (importCancelled) break
+                        importProgress = ImportProgress(
+                            round = round,
+                            done = index + 1,
+                            total = uris.size,
+                            current = labels[index],
+                        )
+                        var cancelledDuringFile = false
+                        runCatching {
+                            importBook(
+                                context = context,
+                                container = container,
                                 uri = uri,
-                                title = result.title.ifBlank { outcome.name },
-                                fileName = names[index],
-                                label = labels[index],
+                                name = metas[index].displayName,
+                                sizeBytes = metas[index].sizeBytes,
+                                checkCancelled = {
+                                    if (importCancelled) throw CancellationException("import cancelled")
+                                },
                             )
                         }
+                            .onSuccess { outcome ->
+                                when (val result = outcome.result) {
+                                    is ImportResult.Added, is ImportResult.Replaced -> {
+                                        ok++
+                                        okName = labels[index]
+                                    }
+                                    is ImportResult.Duplicate -> duplicates++
+                                    is ImportResult.Conflict -> conflicts += ImportConflict(
+                                        uri = uri,
+                                        title = result.title.ifBlank { outcome.name },
+                                        fileName = names[index],
+                                        label = labels[index],
+                                    )
+                                }
+                            }
+                            .onFailure { failure ->
+                                if (failure is CancellationException) {
+                                    if (importCancelled) {
+                                        cancelledDuringFile = true
+                                    } else {
+                                        throw failure
+                                    }
+                                } else {
+                                    failures += (failure.message ?: "导入失败")
+                                }
+                            }
+                        if (cancelledDuringFile) break
+                        yield()
                     }
-                    .onFailure { failures += (it.message ?: "导入失败") }
-                yield()
+                    importingBatch = false
+                    importProgress = null
+                    pendingReplace = conflicts
+                    importSummary(
+                        ok, failures, duplicates, okName, conflicts.size,
+                        cancelled = importCancelled, total = uris.size,
+                    )
+                        .takeIf { it.isNotEmpty() }
+                        ?.let { notify(it) }
+                }
             }
-            importingBatch = false
-            importProgress = null
-            pendingReplace = conflicts
-            importSummary(
-                ok, failures, duplicates, okName, conflicts.size,
-                cancelled = importCancelled, total = uris.size,
-            )
-                .takeIf { it.isNotEmpty() }
-                ?.let { notify(it) }
         }
+    }
+
+    val pendingExternalUris by incomingUris.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingExternalUris, importingBatch) {
+        if (!importingBatch && pendingExternalUris.isNotEmpty()) {
+            val drained = onConsumeIncomingUris()
+            if (drained.isNotEmpty()) startImportBatch(drained)
+        }
+    }
+
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isEmpty()) return@rememberLauncherForActivityResult
+        startImportBatch(uris)
     }
 
     CompositionLocalProvider(
@@ -382,6 +512,36 @@ fun AppRoot(container: AppContainer) {
         LocalEinkUi provides einkPolicy,
         LocalBottomObstructionRegistry provides bottomObstructions,
     ) {
+    downloadReview?.let { check ->
+        val key = check.confirmKey ?: return@let
+        val policy = check.adoptionPolicy ?: return@let
+        UpdateConfirmDialog(
+            check = check,
+            onConfirm = {
+                downloadReview = null
+                runLongTask {
+                    val approval = UpdateApproval(check.workId, check.localVersion, key, policy)
+                    container.online.confirmDownloadUpdate(check.workId, approval)
+                }
+            },
+            onDefer = {
+                downloadReview = null
+                scope.launch { container.online.deferWorkUpdate(check.workId, key) }
+            },
+            onClose = { downloadReview = null },
+        )
+    }
+    failureReview?.let { review ->
+        StatusReviewDialog(
+            state = review,
+            onConfirm = {
+                failureReview = null
+                val action = review.onConfirm ?: return@StatusReviewDialog
+                if (review.needsNotificationPermission) runLongTask(action) else action()
+            },
+            onDismiss = { failureReview = null },
+        )
+    }
     Scaffold(
         snackbarHost = {
             StatusBarHost(
@@ -440,7 +600,20 @@ fun AppRoot(container: AppContainer) {
                     LibraryScreen(
                         container = container,
                         onOpenWork = { nav.navigate("detail/$it") },
-                        onImport = { importer.launch(arrayOf("*/*")) },
+                        onImport = {
+                            if (importingBatch) {
+                                val running = importProgress
+                                notify(
+                                    if (running != null) {
+                                        "正在导入 ${running.done}/${running.total}，请等这一轮结束"
+                                    } else {
+                                        "正在导入，请稍候"
+                                    },
+                                )
+                            } else {
+                                importer.launch(arrayOf("*/*"))
+                            }
+                        },
                         onTagSearch = openTagSearch,
                         onMessage = notify,
                         runLongTask = runLongTask,
@@ -738,14 +911,39 @@ private fun BottomBar(current: String, onSelect: (String) -> Unit) {
     }
 }
 
-private fun displayName(context: Context, uri: Uri): String {
-    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-        if (cursor.moveToFirst()) {
-            val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-            if (index >= 0) cursor.getString(index)?.takeIf(String::isNotBlank)?.let { return it }
+private data class PickedUriMeta(
+    val displayName: String,
+    val sizeBytes: Long?,
+)
+
+private fun resolvePickedMeta(context: Context, uri: Uri): PickedUriMeta {
+    var displayName: String? = null
+    var sizeBytes: Long? = null
+    runCatching {
+        context.contentResolver.query(
+            uri,
+            arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
+            null,
+            null,
+            null,
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (nameIndex >= 0 && !cursor.isNull(nameIndex)) {
+                    displayName = cursor.getString(nameIndex)?.takeIf(String::isNotBlank)
+                }
+                val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
+                if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) {
+                    val value = cursor.getLong(sizeIndex)
+                    if (value >= 0L) sizeBytes = value
+                }
+            }
         }
     }
-    return uri.lastPathSegment?.substringAfterLast('/') ?: "book.epub"
+    val resolvedName = displayName
+        ?: uri.lastPathSegment?.substringAfterLast('/')?.takeIf(String::isNotBlank)
+        ?: "import.epub"
+    return PickedUriMeta(displayName = resolvedName, sizeBytes = sizeBytes)
 }
 
 private suspend fun importBook(
@@ -754,30 +952,42 @@ private suspend fun importBook(
     uri: Uri,
     replace: Boolean = false,
     name: String? = null,
+    sizeBytes: Long? = null,
+    checkCancelled: () -> Unit = {},
 ): ImportOutcome = withContext(Dispatchers.IO) {
-    val fileName = name ?: displayName(context, uri)
-    require(BookParserRegistry.isSupported(fileName)) { "目前只支持 EPUB 与 MOBI 文件。" }
-    if (PdfBookParser.supports(fileName)) {
-        val jobContext = coroutineContext
-        val parsed = context.contentResolver.openInputStream(uri)?.use { input ->
-            PdfBookParser.importStream(context, fileName, input) { jobContext.ensureActive() }
-        } ?: error("无法读取所选文件。")
+    val meta = if (name == null) resolvePickedMeta(context, uri) else PickedUriMeta(name, sizeBytes)
+    val fileName = meta.displayName
+    require(BookParserRegistry.isSupported(fileName)) { "目前只支持 EPUB、MOBI、PDF 与 HTML 文件。" }
+    val limit = 128L * 1024 * 1024
+    meta.sizeBytes?.let { require(it <= limit) { "文件超过 128 MB。" } }
+    val jobContext = coroutineContext
+    val checkActive: () -> Unit = {
         jobContext.ensureActive()
+        checkCancelled()
+    }
+    if (PdfBookParser.supports(fileName)) {
+        val parsed = context.contentResolver.openInputStream(uri)?.use { input ->
+            PdfBookParser.importStream(context, fileName, input, checkActive)
+        } ?: error("无法读取所选文件。")
+        checkActive()
         return@withContext ImportOutcome(container.library.importParsed(parsed, replace), fileName)
     }
     val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
         val output = ByteArrayOutputStream()
         val buffer = ByteArray(64 * 1024)
-        var total = 0
+        var total = 0L
         while (true) {
+            checkActive()
             val read = input.read(buffer)
             if (read < 0) break
             total += read
-            require(total <= 128 * 1024 * 1024) { "文件超过 128 MB。" }
+            require(total <= limit) { "文件超过 128 MB。" }
             output.write(buffer, 0, read)
         }
+        require(total > 0L) { "文件为空，无法导入。" }
         output.toByteArray()
     } ?: error("无法读取所选文件。")
+    checkActive()
     ImportOutcome(container.library.importFile(fileName, bytes, replace), fileName)
 }
 

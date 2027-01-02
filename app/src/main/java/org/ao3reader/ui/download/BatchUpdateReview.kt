@@ -43,7 +43,7 @@ internal suspend fun reviewEntry(
         (pendingKey != null && pendingKey != key)) {
         return BatchReviewEntry(id, title, problem = check.errorMessage ?: "更新已变化，请重新核对。")
     }
-    if (diff.identityUncertain) {
+    if (diff.identityUncertain || diff.downloadTitleIssues.isNotEmpty()) {
         return BatchReviewEntry(
             id, check.target?.title?.takeIf { it.isNotBlank() } ?: title, diff, approval = null,
             problem = "章节对应关系待核对，请到作品详情查看更新后确认。",

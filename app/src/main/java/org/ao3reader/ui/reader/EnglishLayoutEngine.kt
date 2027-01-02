@@ -2,6 +2,7 @@ package org.ao3reader.ui.reader
 
 import android.graphics.Typeface
 import android.text.TextPaint
+import org.ao3reader.core.model.EnglishLinePlanner
 import org.ao3reader.core.model.IndentPolicy
 import org.ao3reader.core.model.LanguageRoute
 import org.ao3reader.core.model.ReaderBlockAlign
@@ -115,8 +116,9 @@ internal class EnglishLayoutEngine(
     )
     private val measurePaint = block.textLocale?.let { TextPaint(paint).apply { textLocale = it } } ?: paint
     private val measurer = EnglishTextMeasurer(text, measurePaint, typeface, fontPx, textSpans, cancel, face)
+    private val shortBreaks by lazy(LazyThreadSafetyMode.NONE) { BooleanArray(text.length + 1) }
     private val legalBreaks by lazy(LazyThreadSafetyMode.NONE) {
-        BooleanArray(text.length + 1).also { HyphenationRepository.collect("en", text, it) }
+        BooleanArray(text.length + 1).also { HyphenationRepository.collect("en", text, it, shortBreaks) }
     }
     private val operationBudget = EnglishLayoutTuning.operationBudget(text.length)
     private var operations = 0
@@ -164,7 +166,7 @@ internal class EnglishLayoutEngine(
                     val row = breaker.next(widthPx - indent, widthPx)
                     val line = buildLine(
                         atoms = row.atoms,
-                        picked = PickedLine(0, row.atoms.size, row.visibleEnd, 0f, 0, 0f),
+                        picked = PickedLine(0, row.atoms.size, row.visibleEnd, 0f, 0),
                         indentLeft = indent + row.shift,
                         hyphenAllowed = !row.last,
                         lineTop = lineTop,
@@ -185,20 +187,18 @@ internal class EnglishLayoutEngine(
                 lineTop = empty.bottom.toFloat()
                 continue
             }
-            if (block.alignment.allowsEnglishJustification() && atoms.size >= 3) {
-                val plan = EnglishParagraphPlanner(text, atoms, legalBreaks, measurer, fontPx, cancel)
-                    .plan(widthPx, firstContentLeft)
-                if (plan != null) {
-                    for ((i, row) in plan.withIndex()) {
-                        val picked = PickedLine(0, row.atoms.size, row.visibleEnd, row.naturalSpace,
-                            row.spaces, row.extra, row.punctuation, i < plan.lastIndex)
-                        val line = buildLine(row.atoms, picked, if (i == 0) firstContentLeft else 0f,
-                            i < plan.lastIndex, lineTop)
-                        lines += line
-                        lineTop = line.bottom.toFloat()
-                    }
-                    continue
+            if (block.alignment.allowsEnglishJustification()) {
+                val planner = EnglishParagraphPlanner(text, atoms, legalBreaks, shortBreaks, measurer, cancel)
+                val plan = planner.plan(widthPx, firstContentLeft, block.continues && segment.end == text.length)
+                for ((i, row) in plan.withIndex()) {
+                    val parts = planner.fragments(row)
+                    val picked = candidateFor(parts, 0, parts.size, row.visibleEnd, row)
+                    val line = buildLine(parts, picked, if (i == 0) firstContentLeft else 0f,
+                        row.hyphenated, lineTop)
+                    lines += line
+                    lineTop = line.bottom.toFloat()
                 }
+                continue
             }
             var cursor = 0
             while (cursor < atoms.size) {
@@ -252,31 +252,14 @@ internal class EnglishLayoutEngine(
         val visibleEnd: Int,
         val naturalSpace: Float,
         val spaceCount: Int,
-        val perSpaceExtra: Float,
-        val punctuationExtra: Float = 0f,
-        val balanced: Boolean = false,
+        val plan: EnglishLinePlanner.Row? = null,
     )
 
-    private class LineCandidate(
-        val start: Int,
-        val end: Int,
-        val visibleEnd: Int,
-        val naturalWidth: Float,
-        val naturalSpace: Float,
-        val spaceCount: Int,
-        val emergency: Boolean,
-    )
-
-    /** 视觉宽度和可拉伸间距只计到最后一个可见原子。 */
     private fun candidateFor(
-        atoms: List<EnglishAtom>,
-        start: Int,
-        end: Int,
-        naturalWidth: Float,
-        emergency: Boolean = false,
-    ): LineCandidate {
-        val lineStart = atoms[start].start
-        var visibleEnd = lineStart
+        atoms: List<EnglishAtom>, start: Int, end: Int,
+        visible: Int? = null, plan: EnglishLinePlanner.Row? = null,
+    ): PickedLine {
+        var visibleEnd = visible ?: atoms[start].start
         var naturalSpace = 0f
         var spaceCount = 0
         for (i in end - 1 downTo start) {
@@ -287,52 +270,13 @@ internal class EnglishLayoutEngine(
                     spaceCount += atom.end - atom.start
                 }
                 EnglishAtomKind.Tab, EnglishAtomKind.SoftHyphen -> Unit
-                else -> if (visibleEnd == lineStart) visibleEnd = atom.end
+                else -> if (visible == null && visibleEnd == atoms[start].start) visibleEnd = atom.end
             }
         }
-        return LineCandidate(
-            start = start,
-            end = end,
-            visibleEnd = visibleEnd,
-            naturalWidth = naturalWidth,
-            naturalSpace = naturalSpace,
-            spaceCount = spaceCount,
-            emergency = emergency,
-        )
+        return PickedLine(start, end, visibleEnd, naturalSpace, spaceCount, plan)
     }
 
-    /** 首选词距阈值只用于判断是否尝试自动断词。 */
-    private fun canKeepWholeWord(candidate: LineCandidate, available: Float): Boolean {
-        val extra = available - candidate.naturalWidth
-        if (extra <= 0f) return true
-        val preferred = EnglishLayoutTuning.preferredSpaceExtra(
-            candidate.naturalSpace,
-            candidate.spaceCount,
-            fontPx,
-        )
-        return extra <= preferred + EnglishLayoutTuning.WIDTH_EPSILON
-    }
-
-    private fun finalizeLine(
-        candidate: LineCandidate,
-        available: Float,
-        atomCount: Int,
-    ): PickedLine {
-        val justifyAllowed = block.alignment.allowsEnglishJustification()
-        val paragraphEnd = candidate.end >= atomCount
-        val extra = available - candidate.naturalWidth
-        val strict = justifyAllowed && !paragraphEnd && !candidate.emergency && candidate.spaceCount > 0
-        val perSpaceExtra = if (strict && extra > 0f) extra / candidate.spaceCount else 0f
-        return PickedLine(
-            start = candidate.start,
-            end = candidate.end,
-            visibleEnd = candidate.visibleEnd,
-            naturalSpace = candidate.naturalSpace,
-            spaceCount = candidate.spaceCount,
-            perSpaceExtra = perSpaceExtra,
-        )
-    }
-
+    /** Centered and right-aligned blocks keep their natural spacing. */
     private fun pickLine(
         atoms: MutableList<EnglishAtom>,
         lineStart: Int,
@@ -341,21 +285,13 @@ internal class EnglishLayoutEngine(
         var visual = 0f
         var pendingSpace = 0f
         var bestEnd = -1
-        var bestWidth = 0f
         var j = lineStart
-        var emergency = false
-        val justifyMode = block.alignment.allowsEnglishJustification()
-        val lineEndHyphenation = block.alignment.allowsEnglishLineEndHyphenation()
-
         while (j < atoms.size) {
             countOperation()
             val atom = atoms[j]
             if (atom.kind == EnglishAtomKind.SoftHyphen) {
-                // 软连字符仅在该处断行时占用宽度。
-                val candidate = visual + pendingSpace + measurer.hyphen(atom.styleIndex).reservedWidth
-                if (candidate <= available) {
+                if (visual + pendingSpace + measurer.hyphen(atom.styleIndex).reservedWidth <= available) {
                     bestEnd = j + 1
-                    bestWidth = candidate
                 }
                 j++
                 continue
@@ -363,10 +299,7 @@ internal class EnglishLayoutEngine(
             if (atom.kind == EnglishAtomKind.Space || atom.kind == EnglishAtomKind.Tab) {
                 pendingSpace += atom.width
                 j++
-                if (atom.breakAfter || j == atoms.size) {
-                    bestEnd = j
-                    bestWidth = visual
-                }
+                if (atom.breakAfter || j == atoms.size) bestEnd = j
                 continue
             }
             val candidate = visual + pendingSpace + atom.width
@@ -374,75 +307,22 @@ internal class EnglishLayoutEngine(
                 visual = candidate
                 pendingSpace = 0f
                 j++
-                if (atom.breakAfter || j == atoms.size) {
-                    bestEnd = j
-                    bestWidth = visual
-                }
+                if (atom.breakAfter || j == atoms.size) bestEnd = j
                 continue
             }
-
-            val previous = if (bestEnd > lineStart) {
-                candidateFor(atoms, lineStart, bestEnd, bestWidth)
-            } else null
-
-            // 自动断词会改写原子队列，先评估完整单词的断行方案。
-            if (previous != null && justifyMode && canKeepWholeWord(previous, available)) {
-                return finalizeLine(previous, available, atoms.size)
-            }
-
-            if (atom.kind == EnglishAtomKind.Word &&
-                (lineEndHyphenation || previous == null)
-            ) {
-                val hyphenWidth = measurer.hyphen(atom.styleIndex).reservedWidth
-                val remaining = available - visual - pendingSpace - hyphenWidth
-                val prefixWidth = autoHyphenSplit(atoms, j, remaining)
-                if (prefixWidth >= 0f) {
-                    visual += pendingSpace + prefixWidth + hyphenWidth
-                    pendingSpace = 0f
-                    bestEnd = j + 1
-                    bestWidth = visual
-                    val hyphenated = candidateFor(atoms, lineStart, bestEnd, bestWidth)
-                    return finalizeLine(hyphenated, available, atoms.size)
-                }
-            }
-
-            if (previous != null) return finalizeLine(previous, available, atoms.size)
-
-            if (j == lineStart && atom.kind == EnglishAtomKind.Word) {
+            if (bestEnd > lineStart) break
+            if (atom.kind == EnglishAtomKind.Word) {
                 val remaining = available - visual - pendingSpace
-                val leftWidth = emergencySplit(atoms, j, remaining)
-                visual += pendingSpace + leftWidth
-                pendingSpace = 0f
-                bestEnd = j + 1
-                bestWidth = visual
-                emergency = true
-                break
+                if (autoHyphenSplit(atoms, j, remaining - measurer.hyphen(atom.styleIndex).reservedWidth) >= 0f) {
+                    bestEnd = j + 1
+                    break
+                }
+                if (j == lineStart) emergencySplit(atoms, j, remaining)
             }
-            if (j > lineStart) {
-                bestEnd = j
-                bestWidth = visual
-                emergency = true
-                break
-            }
-            visual += pendingSpace + atom.width
-            pendingSpace = 0f
-            j++
-            bestEnd = j
-            bestWidth = visual
-            emergency = true
+            bestEnd = maxOf(j, lineStart + 1)
             break
         }
-
-        if (bestEnd <= lineStart) {
-            bestEnd = (lineStart + 1).coerceAtMost(atoms.size)
-            bestWidth = visual
-            emergency = true
-        }
-        return finalizeLine(
-            candidateFor(atoms, lineStart, bestEnd, bestWidth, emergency),
-            available,
-            atoms.size,
-        )
+        return candidateFor(atoms, lineStart, maxOf(bestEnd, lineStart + 1))
     }
 
     private fun emergencySplit(atoms: MutableList<EnglishAtom>, index: Int, available: Float): Float {
@@ -561,8 +441,8 @@ internal class EnglishLayoutEngine(
         val lineStart = atoms.first().start
         val lineEnd = atoms.last().end
         val visibleEnd = picked.visibleEnd
-        val perSpaceExtra = picked.perSpaceExtra
-        val justified = picked.balanced || perSpaceExtra > 0f
+        val plan = picked.plan
+        val justified = plan?.justified == true
 
         val runs = ArrayList<EnglishRun>()
         val offsets = ArrayList<Int>()
@@ -595,14 +475,9 @@ internal class EnglishLayoutEngine(
             when (atom.kind) {
                 EnglishAtomKind.Space, EnglishAtomKind.Tab -> {
                     if (atom.end > visibleEnd) continue
-                    val chars = (atom.end - atom.start).coerceAtLeast(1)
-                    val extraForAtom = if (justified && atom.kind == EnglishAtomKind.Space) {
-                        perSpaceExtra * chars
-                    } else {
-                        0f
-                    }
-                    val punctuation = if (picked.balanced && text[atom.start - 1] in ".,") picked.punctuationExtra else 0f
-                    val effective = atom.width + extraForAtom + punctuation
+                    val effective = if (atom.kind == EnglishAtomKind.Space && plan != null) {
+                        plan.spaceWidth(atom.width, atom.start > 0 && text[atom.start - 1] in ".,")
+                    } else atom.width
                     val grams = atom.graphemes
                     for (k in 1 until grams.size) {
                         val fraction = k.toFloat() / (grams.size - 1).toFloat()
@@ -634,10 +509,11 @@ internal class EnglishLayoutEngine(
 
                 EnglishAtomKind.Object, EnglishAtomKind.Word -> {
                     countOperation()
+                    val scale = if (atom.kind == EnglishAtomKind.Word) plan?.wordScale ?: 1f else 1f
                     val runWidth = if (gaps != null || atom.kind == EnglishAtomKind.Object) {
                         atom.objectSpan?.advance ?: atom.width
                     } else {
-                        measurer.advance(atom.start, atom.end)
+                        measurer.advance(atom.start, atom.end) * scale
                     }
                     val startX = cursor
                     val grams = atom.graphemes
@@ -647,7 +523,7 @@ internal class EnglishLayoutEngine(
                             startX + runWidth * (k.toFloat() / (grams.size - 1).toFloat())
                         } else {
                             startX + when {
-                                gaps == null -> measurer.advance(atom.start, grams[k])
+                                gaps == null -> measurer.advance(atom.start, grams[k]) * scale
                                 grams[k] == atom.end -> runWidth
                                 else -> measurer.fragmentAdvance(atom.styleIndex, atom.start, atom.end, grams[k])
                             }
@@ -664,6 +540,7 @@ internal class EnglishLayoutEngine(
                             end = atom.end,
                             x = last.x,
                             advance = last.advance + runWidth,
+                            scaleX = scale,
                             styleIndex = last.styleIndex,
                         )
                     } else {
@@ -672,6 +549,7 @@ internal class EnglishLayoutEngine(
                             end = atom.end,
                             x = startX - atom.leadingTrim,
                             advance = runWidth + atom.leadingTrim,
+                            scaleX = scale,
                             styleIndex = atom.styleIndex,
                             isObject = atom.kind == EnglishAtomKind.Object,
                         )
@@ -713,6 +591,7 @@ internal class EnglishLayoutEngine(
                     styleIndex = run.styleIndex,
                     isObject = run.isObject,
                     displayOverride = run.displayOverride,
+                    scaleX = run.scaleX,
                 )
             }
         }

@@ -265,6 +265,11 @@ class DownloadTasksViewModel(
         }
     }
 
+    /** 仅收起查看弹窗，不改变待确认任务与更新暂存状态。 */
+    fun closeUpdateReview() {
+        _updateReview.value = null
+    }
+
     fun deferUpdateReview() {
         val check = _updateReview.value ?: return
         _updateReview.value = null

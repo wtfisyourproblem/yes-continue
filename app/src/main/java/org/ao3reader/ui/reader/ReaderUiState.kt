@@ -77,6 +77,22 @@ data class RetainedReaderUiState(
 internal fun RetainedReaderUiState?.accepts(requestId: Long, detachedIndex: Int): Boolean =
     this != null && this.requestId == requestId && this.detachedIndex == detachedIndex
 
+/**
+ * 注释类 section（摘要/章前注/章末注/后记）里图片的映射 key：负数编码，与正文段下标（≥0）共用
+ * 同一张 [ReaderUiState.images] 表。编码刻意远离 `-1`——正文翻译上下文会计算「首段-1」。
+ * [prefix] 取渲染端 appendSectionParagraphs 的段落前缀（summary / note / endnote / afterword）。
+ */
+internal fun sectionImageKey(prefix: String, index: Int): Int {
+    val section = when (prefix) {
+        "summary" -> 0
+        "note" -> 1
+        "endnote" -> 2
+        "afterword" -> 3
+        else -> 4
+    }
+    return -10_000 * (section + 1) - index.coerceAtLeast(0)
+}
+
 internal fun ReaderUiState.consumeNavigation(requestId: Long, chapterIndex: Int): ReaderUiState {
     val pending = pendingNavigation
     return if (

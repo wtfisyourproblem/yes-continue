@@ -368,6 +368,18 @@ internal class ReaderSessionController(
         val byOrd = rows.sortedBy { it.ord }
         val map = LinkedHashMap<Int, ChapterImage>()
         var ord = 0
+        fun scanSection(paragraphs: List<String>, key: (Int) -> Int) {
+            paragraphs.forEachIndexed { index, paragraph ->
+                if (!paragraph.isImageParagraph()) return@forEachIndexed
+                byOrd.getOrNull(ord)?.let { row ->
+                    map[key(index)] = ChapterImage(row.localPath, row.width, row.height)
+                }
+                ord++
+            }
+        }
+        // 与解析端一致的视觉流顺序：摘要 → 注释 → 正文 → 章末注 → 后记。
+        scanSection(chapter.summaryParagraphs) { sectionImageKey("summary", it) }
+        scanSection(chapter.notesParagraphs) { sectionImageKey("note", it) }
         chapter.paragraphs.forEachIndexed { index, paragraph ->
             if (paragraph.isImageParagraph()) {
                 byOrd.getOrNull(ord)?.let { row ->
@@ -376,6 +388,8 @@ internal class ReaderSessionController(
                 ord++
             }
         }
+        scanSection(chapter.endNotesParagraphs) { sectionImageKey("endnote", it) }
+        scanSection(chapter.afterwordParagraphs) { sectionImageKey("afterword", it) }
         store.update { current ->
             if (current.currentChapter == chapterIndex) {
                 current.copy(images = map, imageVersion = current.imageVersion + 1)

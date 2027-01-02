@@ -22,7 +22,7 @@ android {
     defaultConfig {
         applicationId = "org.ao3reader"
         versionCode = 81
-        versionName = "1.0"
+        versionName = "2.0"
     }
 
     buildFeatures {

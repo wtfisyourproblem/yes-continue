@@ -5,7 +5,7 @@ import org.ao3reader.core.data.db.WorkEntity
 import org.ao3reader.core.data.online.Ao3Parser
 import org.ao3reader.core.data.online.Ao3WorkOutline
 import org.ao3reader.core.model.OnlineWork
-import org.jsoup.Jsoup
+import com.fleeksoft.ksoup.Ksoup
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -19,7 +19,7 @@ class ChapterIndexTest {
         completion = summary.completion.name, publishedChapters = 2, chapterCount = 2,
     )
 
-    private fun parse(html: String) = Ao3Parser.parseChapterIndex(Jsoup.parse(html), summary.remoteId)
+    private fun parse(html: String) = Ao3Parser.parseChapterIndex(Ksoup.parse(html), summary.remoteId)
 
     @Test
     fun navigateAndWorkPageAgree() {
@@ -51,6 +51,19 @@ class ChapterIndexTest {
             </select>
         """)
         assertEquals(listOf("Dr. Watson", "1984. A Story", "3.14", "4. A Story"), chapters.map { it.title })
+    }
+
+    @Test
+    fun numericPrefixFormatsUseTheSameChapterPositionRule() {
+        val chapters = parse("""
+            <select name="selected_id">
+                <option value="10">1：chapter1</option>
+                <option value="20">2) chapter2</option>
+                <option value="30">3.14</option>
+                <option value="40">5.chapter4</option>
+            </select>
+        """)
+        assertEquals(listOf("chapter1", "chapter2", "3.14", "5.chapter4"), chapters.map { it.title })
     }
 
     private val local = listOf(
