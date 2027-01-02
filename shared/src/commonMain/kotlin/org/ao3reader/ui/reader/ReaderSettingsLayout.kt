@@ -51,5 +51,11 @@ internal fun readerDrawTimeBaseColor(
     // Android `ReaderTextComposer`: headings are ColorRole.Explicit (fixed normalColor) and never
     // follow bodyTextColor; bilingual headings were already baked with transColor above.
     item.isHeading -> item.style.color
+    // Note body paragraphs use fixed DKGRAY (#444444) on light surfaces and follow bodyColor on dark surfaces.
+    item.isNoteSurface -> {
+        val s = item.surfaceColor
+        val isDark = (s.red * 0.299f + s.green * 0.587f + s.blue * 0.114f) < 0.45f
+        if (isDark) bodyColor else item.style.color
+    }
     else -> bodyColor
 }

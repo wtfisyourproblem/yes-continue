@@ -490,7 +490,8 @@ internal class WordMeasureCache(
     private val platformContext: PlatformContext? = null,
     private val maxEntries: Int = 32768,
     private val maxLayoutEntries: Int = 8192,
-    private val onCheckCancelled: () -> Unit = {},
+    @kotlin.concurrent.Volatile
+    private var onCheckCancelled: () -> Unit = {},
 ) {
     private data class LayoutKey(val text: String, val style: TextStyle)
     private data class AdvanceKey(val text: String, val font: PlatformFontKey)
@@ -506,6 +507,11 @@ internal class WordMeasureCache(
     // Lets long single-paragraph layout loops abort promptly on a background dispatcher.
     private fun tick() {
         if (++workCounter and 0x3F == 0) onCheckCancelled()
+    }
+
+    /** Clears the layout coroutine's cancellation hook once measurement finishes so draw-time lookups never throw. */
+    fun detachCancellation() {
+        onCheckCancelled = {}
     }
 
     fun fontMetrics(key: PlatformFontKey): PlatformFontMetrics =
@@ -571,6 +577,14 @@ internal class WordMeasureCache(
     /** Creates a renderable [TextLayoutResult] strictly for drawing placed runs. */
     fun measure(text: String, style: TextStyle): TextLayoutResult {
         tick()
+        return measureCached(text, style)
+    }
+
+    /** Draw-time variant of [measure] that shares the layout cache without invoking coroutine cancellation checks. */
+    fun measureForDraw(text: String, style: TextStyle): TextLayoutResult =
+        measureCached(text, style)
+
+    private fun measureCached(text: String, style: TextStyle): TextLayoutResult {
         val k = LayoutKey(text, style)
         layouts[k]?.let { return it }
         if (layouts.size >= maxLayoutEntries) layouts.clear()
@@ -746,7 +760,7 @@ internal open class PositionedLinesBlockLayout(
         val cache = wordCache ?: return layout
         val style = layout.layoutInput.style
         if (style.color == targetColor) return layout
-        return cache.measure(text = layout.layoutInput.text.text, style = style.copy(color = targetColor))
+        return cache.measureForDraw(text = layout.layoutInput.text.text, style = style.copy(color = targetColor))
     }
 
     private fun DrawScope.drawRun(

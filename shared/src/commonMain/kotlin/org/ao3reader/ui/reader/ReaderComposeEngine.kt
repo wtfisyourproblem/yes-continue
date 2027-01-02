@@ -1726,85 +1726,90 @@ internal suspend fun measureChapterItemsSuspend(
         platformContext,
         onCheckCancelled = { coroutineContext.ensureActive() },
     )
-    val inkDescent = chapterInkDescentPx(items, wordCache, fontSizePx)
-    val fallbackBodyLineH = resolveBodyLineHeightPx(items, wordCache, fontSizePx)
+    try {
+        val inkDescent = chapterInkDescentPx(items, wordCache, fontSizePx)
+        val fallbackBodyLineH = resolveBodyLineHeightPx(items, wordCache, fontSizePx)
 
-    val measured = ArrayList<MeasuredItem>(items.size)
-    val atoms = ArrayList<LineAtom>(items.size * 3)
-    var cursorY = 0
-    var imageClamped = false
-    var sliceStart = TimeSource.Monotonic.markNow()
+        val measured = ArrayList<MeasuredItem>(items.size)
+        val atoms = ArrayList<LineAtom>(items.size * 3)
+        var cursorY = 0
+        var imageClamped = false
+        var sliceStart = TimeSource.Monotonic.markNow()
 
-    for (idx in items.indices) {
-        currentCoroutineContext().ensureActive()
-        if (idx > 0 && sliceStart.elapsedNow().inWholeMilliseconds >= 6L) {
-            yield()
-            sliceStart = TimeSource.Monotonic.markNow()
-        }
-        val item = items[idx]
-        when (item) {
-            is ReaderItem.TextBlock -> {
-                val layout = measureTextBlock(
-                    item = item,
-                    textMeasurer = measurer,
-                    wordCache = wordCache,
-                    contentWidthPx = contentWidthPx,
-                    fontScalePxPerSp = fontScalePxPerSp,
-                    platformContext = platformContext,
-                    baseFontSizePx = fontSizePx,
-                    onCheckCancelled = { coroutineContext.ensureActive() },
-                )
-                val blockNaturalH = wordCache.naturalLineHeight(item.bodyFont, fontSizePx)
-                val blockLineH = ReaderType.lineHeightOf(
-                    kind = item.blockKind,
-                    fontPx = fontSizePx,
-                    bodyLineHeightPx = blockNaturalH * item.lineHeightMultiplier,
-                )
-                val gapPx = blockLineH.roundToInt().coerceAtLeast(1)
-                measured += MeasuredItem.MeasuredText(item, layout, gapPx)
-                val count = layout.lineCount
-                if (count > 0) {
-                    val blockTopY = cursorY
-                    for (line in 0 until count) {
-                        if (line and 0xFF == 0) coroutineContext.ensureActive()
-                        val topY = blockTopY + layout.getLineTop(line).roundToInt()
-                        val lineBottomY = blockTopY + layout.getLineBottom(line).roundToInt()
-                        val inkBottomY = blockTopY + layout.getLineBaseline(line).roundToInt() + inkDescent
-                        atoms += LineAtom(
-                            measuredIndex = idx,
-                            lineIndex = line,
-                            topY = topY,
-                            bottomY = maxOf(lineBottomY, inkBottomY),
-                            isLastOfItem = line == count - 1,
-                        )
+        for (idx in items.indices) {
+            currentCoroutineContext().ensureActive()
+            if (idx > 0 && sliceStart.elapsedNow().inWholeMilliseconds >= 6L) {
+                yield()
+                sliceStart = TimeSource.Monotonic.markNow()
+            }
+            val item = items[idx]
+            when (item) {
+                is ReaderItem.TextBlock -> {
+                    val layout = measureTextBlock(
+                        item = item,
+                        textMeasurer = measurer,
+                        wordCache = wordCache,
+                        contentWidthPx = contentWidthPx,
+                        fontScalePxPerSp = fontScalePxPerSp,
+                        platformContext = platformContext,
+                        baseFontSizePx = fontSizePx,
+                        onCheckCancelled = { coroutineContext.ensureActive() },
+                    )
+                    val blockNaturalH = wordCache.naturalLineHeight(item.bodyFont, fontSizePx)
+                    val blockLineH = ReaderType.lineHeightOf(
+                        kind = item.blockKind,
+                        fontPx = fontSizePx,
+                        bodyLineHeightPx = blockNaturalH * item.lineHeightMultiplier,
+                    )
+                    val gapPx = blockLineH.roundToInt().coerceAtLeast(1)
+                    measured += MeasuredItem.MeasuredText(item, layout, gapPx)
+                    val count = layout.lineCount
+                    if (count > 0) {
+                        val blockTopY = cursorY
+                        for (line in 0 until count) {
+                            if (line and 0xFF == 0) coroutineContext.ensureActive()
+                            val topY = blockTopY + layout.getLineTop(line).roundToInt()
+                            val lineBottomY = blockTopY + layout.getLineBottom(line).roundToInt()
+                            val inkBottomY = blockTopY + layout.getLineBaseline(line).roundToInt() + inkDescent
+                            atoms += LineAtom(
+                                measuredIndex = idx,
+                                lineIndex = line,
+                                topY = topY,
+                                bottomY = maxOf(lineBottomY, inkBottomY),
+                                isLastOfItem = line == count - 1,
+                            )
+                        }
+                        cursorY = blockTopY + layout.getLineBottom(count - 1).roundToInt() + gapPx
                     }
-                    cursorY = blockTopY + layout.getLineBottom(count - 1).roundToInt() + gapPx
+                }
+
+                is ReaderItem.HorizontalRule -> {
+                    val gapPx = blockGapPx(item, fallbackBodyLineH)
+                    measured += MeasuredItem.MeasuredAtomic(item, hrHeight, gapPx)
+                    atoms += LineAtom(idx, -1, cursorY, cursorY + hrHeight, isLastOfItem = true)
+                    cursorY += hrHeight + gapPx
+                }
+
+                is ReaderItem.ImageBlock -> {
+                    val gapPx = blockGapPx(item, fallbackBodyLineH)
+                    val box = readerImageBox(item.image, contentWidthPx, contentHeightPx)
+                    if (box.clamped) imageClamped = true
+                    val aspectH = box.heightPx
+                    measured += MeasuredItem.MeasuredAtomic(item, aspectH, gapPx)
+                    atoms += LineAtom(idx, -1, cursorY, cursorY + aspectH, isLastOfItem = true)
+                    cursorY += aspectH + gapPx
                 }
             }
-
-            is ReaderItem.HorizontalRule -> {
-                val gapPx = blockGapPx(item, fallbackBodyLineH)
-                measured += MeasuredItem.MeasuredAtomic(item, hrHeight, gapPx)
-                atoms += LineAtom(idx, -1, cursorY, cursorY + hrHeight, isLastOfItem = true)
-                cursorY += hrHeight + gapPx
-            }
-
-            is ReaderItem.ImageBlock -> {
-                val gapPx = blockGapPx(item, fallbackBodyLineH)
-                val box = readerImageBox(item.image, contentWidthPx, contentHeightPx)
-                if (box.clamped) imageClamped = true
-                val aspectH = box.heightPx
-                measured += MeasuredItem.MeasuredAtomic(item, aspectH, gapPx)
-                atoms += LineAtom(idx, -1, cursorY, cursorY + aspectH, isLastOfItem = true)
-                cursorY += aspectH + gapPx
-            }
         }
-    }
 
-    currentCoroutineContext().ensureActive()
-    val lineTops = IntArray(atoms.size) { atoms[it].topY }
-    val lineBottoms = IntArray(atoms.size) { atoms[it].bottomY }
-    return MeasuredChapterLayout(items, measured, atoms, lineTops, lineBottoms, imageClamped)
+        currentCoroutineContext().ensureActive()
+        val lineTops = IntArray(atoms.size) { atoms[it].topY }
+        val lineBottoms = IntArray(atoms.size) { atoms[it].bottomY }
+        return MeasuredChapterLayout(items, measured, atoms, lineTops, lineBottoms, imageClamped)
+    } finally {
+        // Release the captured coroutine context before layouts can reach draw time.
+        wordCache.detachCancellation()
+    }
 }
 
 internal fun paginateMeasuredLayout(

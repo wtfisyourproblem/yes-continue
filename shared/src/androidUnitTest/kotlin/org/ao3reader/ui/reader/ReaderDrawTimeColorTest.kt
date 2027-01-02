@@ -17,6 +17,7 @@ class ReaderDrawTimeColorTest {
         layer: HighlightAnchorLayer = HighlightAnchorLayer.ORIGINAL,
         color: Color = body,
         isHeading: Boolean = false,
+        isNoteSurface: Boolean = false,
         isAudioBlock: Boolean = false,
         sourceLength: Int? = null,
         surfaceColor: Color = Color.White,
@@ -30,6 +31,7 @@ class ReaderDrawTimeColorTest {
         links = emptyList(),
         layer = layer,
         selectable = !isHeading,
+        isNoteSurface = isNoteSurface,
         isHeading = isHeading,
         isAudioBlock = isAudioBlock,
         sourceLength = sourceLength,
@@ -96,5 +98,24 @@ class ReaderDrawTimeColorTest {
         val accent = Color(0xFF801F2D)
         val audio = item(isAudioBlock = true, color = accent)
         assertEquals(accent, readerDrawTimeBaseColor(audio, body, trans))
+    }
+
+    @Test
+    fun noteSurfaceKeepsBakedColorOnLightAndFollowsBodyOnDark() {
+        val noteGray = Color(0xFF444444)
+        val lightNote = item(color = noteGray, isNoteSurface = true, surfaceColor = Color.White)
+        assertEquals(noteGray, readerDrawTimeBaseColor(lightNote, body, trans))
+
+        val darkNote = item(color = noteGray, isNoteSurface = true, surfaceColor = Color(0xFF141414))
+        assertEquals(body, readerDrawTimeBaseColor(darkNote, body, trans))
+
+        val bilingualNoteTr = item(
+            layer = HighlightAnchorLayer.TRANSLATION,
+            color = trans,
+            isNoteSurface = true,
+            sourceLength = null,
+            surfaceColor = Color.White,
+        )
+        assertEquals(trans, readerDrawTimeBaseColor(bilingualNoteTr, body, trans))
     }
 }

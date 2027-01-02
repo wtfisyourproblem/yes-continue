@@ -43,6 +43,11 @@ Search, save, read, and sync Archive of Our Own works (Marked for Later, Subscri
 >
 > **Visual User Guide**: [View / Download PDF Guide (Chinese)](docs/yes-continue-guide.pdf)
 
+### Hotfix (2027-01-03, iOS only)
+
+- **Fixed crash during layout / page turning in horizontal paged mode**: Detached the coroutine cancellation check from `WordMeasureCache` after layout finishes (and bypassed it during draw-time recoloring), and fixed `readerDrawTimeBaseColor` for note/summary body paragraphs on light vs. dark surfaces to prevent unhandled `CancellationException` exits back to the home screen.
+- **Fixed reading progress jumping to the start when switching from paged to scroll mode**: Added `contentWidthPx <= 0` and `settledItems === items` guards in `ScrollingReader` so initial layout and unpositioned scroll snapshots no longer drop offsets or overwrite saved progress with `(0, 0)`.
+
 ## Why Yes, Continue
 
 - **Local import + AO3 online library**: Import local `EPUB`, `MOBI`, `HTML`, and `PDF` files or fetch and save AO3 works directly to your library, with automatic AO3 metadata and tag recognition for effortless organisation.

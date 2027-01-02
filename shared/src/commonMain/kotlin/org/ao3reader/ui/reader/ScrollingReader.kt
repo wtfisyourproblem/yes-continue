@@ -716,6 +716,7 @@ internal fun ScrollingReader(
 
     // Android ScrollReaderView rebuilds immediately without the 500ms debounce used by ReaderPageView.
     LaunchedEffect(contentKey, translationLayoutNowToken, requiredSlice, retryNonce) {
+        if (contentWidthPx <= 0) return@LaunchedEffect
         if (requiredSlice != null && requiredSlice != safeSliceIdx) return@LaunchedEffect
         if (lastAppliedContentKey == contentKey && items.isNotEmpty() && !layoutFailed &&
             lastHandledRetryNonce == retryNonce
@@ -762,7 +763,8 @@ internal fun ScrollingReader(
         }
 
         // Capture live line-level anchor from old items right before atomic swap.
-        val liveAnchorNow = if (items.isNotEmpty()) {
+        // Only trust listState once the previous list has completed its initial scroll.
+        val liveAnchorNow = if (items.isNotEmpty() && settledItems === items) {
             val curIdx = listState.firstVisibleItemIndex.coerceIn(0, items.lastIndex)
             itemAnchorAt(items, curIdx, listState.firstVisibleItemScrollOffset).second
         } else {
@@ -1073,17 +1075,15 @@ internal fun ScrollingReader(
     // Continuously track in-memory anchor, and debounce onPositionChanged by 300ms while scrolling
     // (matching Android ScrollReaderView.REPORT_DEBOUNCE_MS) to avoid per-frame DB writes.
     LaunchedEffect(chapter.index, chapterRevision, safeSliceIdx, scrollSnapshot, scrolling, items.size, settledItems) {
-        if (items.isEmpty()) return@LaunchedEffect
+        if (items.isEmpty() || settledItems !== items) return@LaunchedEffect
         val firstIdx = scrollSnapshot.first.coerceIn(0, items.lastIndex)
         val lastIdx = scrollSnapshot.second.coerceIn(firstIdx, items.lastIndex)
         val (resolvedIdx, anchor) = itemAnchorAt(items, firstIdx, scrollSnapshot.third)
         val srcPos = sourcePositionAt(items, firstIdx, scrollSnapshot.third)
-        if (settledItems === items) {
-            anchorItemKey = items[resolvedIdx].key
-            anchorContent = anchor
-            anchorParagraph = srcPos.first
-            anchorScrollOffset = scrollSnapshot.third
-        }
+        anchorItemKey = items[resolvedIdx].key
+        anchorContent = anchor
+        anchorParagraph = srcPos.first
+        anchorScrollOffset = scrollSnapshot.third
         if (scrolling) {
             delay(SCROLL_REPORT_DEBOUNCE_MS)
         }
